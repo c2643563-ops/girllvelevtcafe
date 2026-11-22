@@ -10,7 +10,7 @@ function StaffLoginContent() {
   const searchParams = useSearchParams();
   const nextPath = searchParams.get('next');
 
-  const [email, setEmail] = useState('cashier@velvetcafe.pk');
+  const [email, setEmail] = useState('cashier@cafetime.pk');
   const [password, setPassword] = useState('Cashier@2026');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -54,8 +54,8 @@ function StaffLoginContent() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#16080D] via-[#3A0918] to-[#16080D] p-4 text-[#FAF6F0]">
-      <div className="w-full max-w-md rounded-3xl border border-[#C9A227]/40 bg-[#1C0A10]/95 p-7 shadow-2xl backdrop-blur">
+    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-[#1A100A] via-[#321D11] to-[#1A100A] p-4 text-[#FAF6F0]">
+      <div className="w-full max-w-md rounded-3xl border border-[#C9A227]/40 bg-[#24160E]/95 p-7 shadow-2xl backdrop-blur">
         <div className="mb-6 flex items-center justify-between">
           <Link
             href="/"
@@ -64,18 +64,18 @@ function StaffLoginContent() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Launcher Home
           </Link>
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#6B132E] px-2.5 py-0.5 text-[10px] font-bold text-[#E8D28A]">
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#5C3620] px-2.5 py-0.5 text-[10px] font-bold text-[#E8D28A]">
             <ShieldCheck className="h-3 w-3" />
             JWT RBAC
           </span>
         </div>
 
         <div className="text-center mb-6">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#6B132E] border border-[#C9A227]/60 shadow-lg">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-[#5C3620] border border-[#C9A227]/60 shadow-lg">
             <Sparkles className="h-6 w-6 text-[#E8D28A]" />
           </div>
-          <h1 className="font-serif text-2xl font-bold text-white">Velvet Cafe &amp; Grill</h1>
-          <p className="mt-1 text-xs text-[#D6C5CA]">Role-Based Staff Portal Sign In</p>
+          <h1 className="font-serif text-2xl font-bold text-white">Cafe Time</h1>
+          <p className="mt-1 text-xs text-[#CFC0B5]">Role-Based Staff Portal Sign In</p>
         </div>
 
         {/* Quick Demo Role Selectors */}
@@ -86,21 +86,21 @@ function StaffLoginContent() {
           <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
-              onClick={() => quickFill('owner@velvetcafe.pk', 'Velvet@2026')}
+              onClick={() => quickFill('owner@cafetime.pk', 'CafeTime@2026')}
               className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] font-semibold hover:border-[#C9A227] hover:bg-white/10"
             >
               Owner
             </button>
             <button
               type="button"
-              onClick={() => quickFill('cashier@velvetcafe.pk', 'Cashier@2026')}
+              onClick={() => quickFill('cashier@cafetime.pk', 'Cashier@2026')}
               className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] font-semibold hover:border-[#C9A227] hover:bg-white/10"
             >
               Cashier
             </button>
             <button
               type="button"
-              onClick={() => quickFill('kitchen@velvetcafe.pk', 'Kitchen@2026')}
+              onClick={() => quickFill('kitchen@cafetime.pk', 'Kitchen@2026')}
               className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] font-semibold hover:border-[#C9A227] hover:bg-white/10"
             >
               Kitchen
@@ -140,7 +140,7 @@ function StaffLoginContent() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C9A227] to-[#E8D28A] py-3 text-sm font-bold text-[#2A0914] shadow-lg hover:opacity-95 disabled:opacity-60 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#C9A227] to-[#E8D28A] py-3 text-sm font-bold text-[#24140B] shadow-lg hover:opacity-95 disabled:opacity-60 transition"
           >
             <Lock className="h-4 w-4" />
             {loading ? 'Authenticating...' : 'Sign In to Staff Workspace'}
@@ -153,7 +153,7 @@ function StaffLoginContent() {
 
 export default function StaffLoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-[#16080D]" />}>
+    <Suspense fallback={<div className="min-h-screen bg-[#1A100A]" />}>
       <StaffLoginContent />
     </Suspense>
   );

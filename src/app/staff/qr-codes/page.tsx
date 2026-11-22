@@ -53,10 +53,10 @@ export default function QrCodesStudioPage() {
       allowedRoles={['OWNER', 'CASHIER']}
     >
       {/* Controls */}
-      <div className="no-print mb-6 rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-5 shadow-sm dark:border-[#C9A227]/30 dark:bg-[#1B0A10]">
+      <div className="no-print mb-6 rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-5 shadow-sm dark:border-[#C9A227]/30 dark:bg-[#24160E]">
         <form onSubmit={handleRegenerate} className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex-1">
-            <label className="mb-1 block text-xs font-bold text-[#4A0B1E] dark:text-[#E8D28A]">
+            <label className="mb-1 block text-xs font-bold text-[#3B2314] dark:text-[#E8D28A]">
               Live Website / Server Base URL (Auto-detected for Smartphone Scanning)
             </label>
             <input
@@ -64,9 +64,9 @@ export default function QrCodesStudioPage() {
               value={baseUrl}
               onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://your-live-domain.com"
-              className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3.5 py-2.5 text-sm font-medium text-[#2A0914] focus:border-[#6B132E] focus:outline-none dark:border-[#C9A227]/30 dark:bg-[#12060A] dark:text-[#FAF6F0]"
+              className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3.5 py-2.5 text-sm font-medium text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/30 dark:bg-[#140C07] dark:text-[#FAF6F0]"
             />
-            <p className="mt-1 text-[11px] text-[#73545E] dark:text-[#D9C7CD]">
+            <p className="mt-1 text-[11px] text-[#6E5648] dark:text-[#D7C8BD]">
               Tip: When opened in Arena Live Preview, this auto-uses your live HTTPS preview URL so scanning with a phone opens the live menu immediately!
             </p>
           </div>
@@ -74,7 +74,7 @@ export default function QrCodesStudioPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#6B132E] px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-[#4A0B1E]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#5C3620] px-4 py-2.5 text-xs font-bold text-white shadow hover:bg-[#3B2314]"
           >
             <RefreshCw className={`h-4 w-4 ${saving ? 'animate-spin' : ''}`} />
             Regenerate &amp; Save All 15 PNGs
@@ -83,7 +83,7 @@ export default function QrCodesStudioPage() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-4 py-2.5 text-xs font-bold text-[#2A0914] shadow hover:bg-[#E8D28A]"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#C9A227] px-4 py-2.5 text-xs font-bold text-[#24140B] shadow hover:bg-[#E8D28A]"
           >
             <Printer className="h-4 w-4" />
             Print All 15 Cards
@@ -102,13 +102,13 @@ export default function QrCodesStudioPage() {
           {tables.map((card) => (
             <div
               key={card.tableNumber}
-              className="qr-print-card flex flex-col items-center rounded-3xl border-2 border-[#C9A227]/60 bg-[#FFFDF9] p-4 text-center shadow-sm dark:bg-[#1B0A10]"
+              className="qr-print-card flex flex-col items-center rounded-3xl border-2 border-[#C9A227]/60 bg-[#FFFDF9] p-4 text-center shadow-sm dark:bg-[#24160E]"
             >
               <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#9A7418] dark:text-[#C9A227]">
-                <Sparkles className="h-3 w-3 text-[#6B132E] dark:text-[#E8D28A]" />
-                Velvet Cafe &amp; Grill
+                <Sparkles className="h-3 w-3 text-[#5C3620] dark:text-[#E8D28A]" />
+                Cafe Time
               </div>
-              <h3 className="mt-1 font-serif text-xl font-bold text-[#4A0B1E] dark:text-[#FFFDF9]">
+              <h3 className="mt-1 font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
                 Table {card.tableNumber}
               </h3>
 
@@ -121,23 +121,23 @@ export default function QrCodesStudioPage() {
                 />
               </div>
 
-              <p className="text-[11px] font-semibold text-[#6B132E] dark:text-[#E8D28A]">Scan to Order &amp; Pay</p>
-              <p className="mt-1 w-full truncate text-[9px] font-mono text-[#73545E] dark:text-[#D9C7CD]" title={card.url}>
+              <p className="text-[11px] font-semibold text-[#5C3620] dark:text-[#E8D28A]">Scan to Order &amp; Pay</p>
+              <p className="mt-1 w-full truncate text-[9px] font-mono text-[#6E5648] dark:text-[#D7C8BD]" title={card.url}>
                 {card.url}
               </p>
 
               <div className="no-print mt-3 flex w-full gap-2">
                 <a
                   href={card.dataUrl}
-                  download={`velvet-table-${card.tableNumber}-qr.png`}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] py-1.5 text-[11px] font-bold text-[#4A0B1E] hover:border-[#6B132E]"
+                  download={`cafe-time-table-${card.tableNumber}-qr.png`}
+                  className="flex flex-1 items-center justify-center gap-1 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] py-1.5 text-[11px] font-bold text-[#3B2314] hover:border-[#5C3620]"
                 >
                   <Download className="h-3 w-3" />
                   PNG
                 </a>
                 <Link
                   href={`/menu?table=${card.tableNumber}`}
-                  className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#6B132E] py-1.5 text-[11px] font-bold text-white hover:bg-[#4A0B1E]"
+                  className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#5C3620] py-1.5 text-[11px] font-bold text-white hover:bg-[#3B2314]"
                 >
                   <ExternalLink className="h-3 w-3" />
                   Test

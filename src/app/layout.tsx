@@ -2,14 +2,14 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Velvet Cafe & Grill | Luxury Dining, QR Ordering & POS',
+  title: 'Cafe Time | Luxury Dining, QR Ordering & POS',
   description:
-    'Velvet Cafe & Grill — Artisan charcoal grill, signature burgers, specialty brews, QR table ordering & instant Pakistani digital payments.',
+    'Cafe Time — Artisan charcoal grill, signature burgers, specialty brews, QR table ordering & instant Pakistani digital payments.',
 };
 
 const themeInitScript = `
   try {
-    if (localStorage.getItem('velvet-theme') === 'dark') {
+    if (localStorage.getItem('cafe-time-theme') === 'dark') {
       document.documentElement.classList.add('dark');
     }
   } catch (e) {}
@@ -31,7 +31,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen antialiased selection:bg-[#6B132E] selection:text-[#FFFDF9]">
+      <body className="min-h-screen antialiased selection:bg-[#5C3620] selection:text-[#FFFDF9]">
         {children}
       </body>
     </html>

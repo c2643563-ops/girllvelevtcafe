@@ -17,7 +17,7 @@ import type {
 } from './types';
 
 const DATA_DIR = process.env.VERCEL
-  ? path.join('/tmp', 'velvet-cafe-grill-data')
+  ? path.join('/tmp', 'cafe-time-data')
   : path.join(process.cwd(), 'data');
 const DB_FILE = path.join(DATA_DIR, 'velvet-db.json');
 
@@ -37,8 +37,8 @@ function createSeedDatabase(): VelvetDatabase {
     {
       id: 'staff-owner-1',
       name: 'Aayan Malik (Owner)',
-      email: 'owner@velvetcafe.pk',
-      passwordHash: bcrypt.hashSync('Velvet@2026', 10),
+      email: 'owner@cafetime.pk',
+      passwordHash: bcrypt.hashSync('CafeTime@2026', 10),
       role: 'OWNER',
       active: true,
       createdAt: now,
@@ -46,7 +46,7 @@ function createSeedDatabase(): VelvetDatabase {
     {
       id: 'staff-cashier-1',
       name: 'Zainab Tariq (Cashier)',
-      email: 'cashier@velvetcafe.pk',
+      email: 'cashier@cafetime.pk',
       passwordHash: bcrypt.hashSync('Cashier@2026', 10),
       role: 'CASHIER',
       active: true,
@@ -55,7 +55,7 @@ function createSeedDatabase(): VelvetDatabase {
     {
       id: 'staff-kitchen-1',
       name: 'Chef Hamza (Head Grill)',
-      email: 'kitchen@velvetcafe.pk',
+      email: 'kitchen@cafetime.pk',
       passwordHash: bcrypt.hashSync('Kitchen@2026', 10),
       role: 'KITCHEN',
       active: true,
@@ -81,7 +81,7 @@ function createSeedDatabase(): VelvetDatabase {
     // Signature Grill
     {
       id: 'menu-1',
-      name: 'Velvet Signature Charcoal Steak',
+      name: 'Cafe Time Signature Charcoal Steak',
       category: 'Signature Grill',
       description: 'Prime beef tenderloin flame-seared over charcoal, rosemary butter, garlic mash & roasted baby carrots.',
       price: 2450,
@@ -118,7 +118,7 @@ function createSeedDatabase(): VelvetDatabase {
     // Artisan Burgers
     {
       id: 'menu-4',
-      name: 'The Velvet Double Smash Burger',
+      name: 'The Cafe Time Double Smash Burger',
       category: 'Artisan Burgers',
       description: 'Double seared beef patties, aged cheddar, caramelized shallots, truffle aioli in toasted brioche.',
       price: 1250,
@@ -130,7 +130,7 @@ function createSeedDatabase(): VelvetDatabase {
     },
     {
       id: 'menu-5',
-      name: 'Burgundy Smoke Crispy Chicken Burger',
+      name: 'Smoky Espresso Crispy Chicken Burger',
       category: 'Artisan Burgers',
       description: 'Golden buttermilk crispy fillet, smoky chipotle slaw, melted Monterey Jack & pickled jalapeños.',
       price: 1050,
@@ -194,7 +194,7 @@ function createSeedDatabase(): VelvetDatabase {
       id: 'menu-10',
       name: 'Dynamite Crispy Prawns',
       category: 'Crispy Sides',
-      description: 'Tempura tiger prawns drizzled in signature Velvet sweet-chili sriracha glaze over crisp greens.',
+      description: 'Tempura tiger prawns drizzled in signature Cafe Time sweet-chili sriracha glaze over crisp greens.',
       price: 1190,
       tag: 'Must Try',
       prepMinutes: 12,
@@ -206,7 +206,7 @@ function createSeedDatabase(): VelvetDatabase {
       id: 'menu-11',
       name: 'Golden Masala Fries Cup',
       category: 'Crispy Sides',
-      description: 'Crisp golden shoestring fries dusted in house spice blend with smoky velvet dip.',
+      description: 'Crisp golden shoestring fries dusted in house spice blend with smoky house dip.',
       price: 490,
       prepMinutes: 8,
       isAvailable: true,
@@ -228,7 +228,7 @@ function createSeedDatabase(): VelvetDatabase {
     },
     {
       id: 'menu-13',
-      name: 'Burgundy Berry Mint Mojito',
+      name: 'Blackberry Espresso Mint Mojito',
       category: 'Cold Drinks & Shakes',
       description: 'Crushed blackberries, fresh garden mint, lime zest & sparkling chilled soda.',
       price: 550,
@@ -263,7 +263,7 @@ function createSeedDatabase(): VelvetDatabase {
     // Artisan Desserts & Hot Bar
     {
       id: 'menu-16',
-      name: 'Molten Velvet Chocolate Lava Cake',
+      name: 'Molten Chocolate Lava Cake',
       category: 'Desserts & Hot Bar',
       description: 'Warm Belgian dark chocolate fondant with a molten center & Madagascar vanilla gelato.',
       price: 890,
@@ -769,7 +769,7 @@ export async function syncExpenseToSupabase(expense: ExpenseRecord) {
 export function generateOrderNumber(db: VelvetDatabase): string {
   let maxNum = 100;
   for (const ord of db.orders) {
-    const match = /^VCG-(\d+)/i.exec(ord.orderNumber || '');
+    const match = /^(?:VCG|CT)-(\d+)/i.exec(ord.orderNumber || '');
     if (match) {
       const n = parseInt(match[1], 10);
       if (!Number.isNaN(n) && n > maxNum) {
@@ -777,7 +777,7 @@ export function generateOrderNumber(db: VelvetDatabase): string {
       }
     }
   }
-  return `VCG-${maxNum + 1}`;
+  return `CT-${maxNum + 1}`;
 }
 
 export function deductPackagingInventory(

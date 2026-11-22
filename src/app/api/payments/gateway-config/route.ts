@@ -7,16 +7,16 @@ export async function GET() {
     easypaisa: {
       configured: Boolean(process.env.EASYPAISA_STORE_ID && process.env.EASYPAISA_HASH_KEY),
       mode: process.env.EASYPAISA_STORE_ID ? 'PRODUCTION' : 'SANDBOX',
-      storeName: 'Velvet Cafe & Grill',
+      storeName: 'Cafe Time',
     },
     jazzcash: {
       configured: Boolean(process.env.JAZZCASH_MERCHANT_ID && process.env.JAZZCASH_INTEGRITY_SALT),
       mode: process.env.JAZZCASH_MERCHANT_ID ? 'PRODUCTION' : 'SANDBOX',
-      merchantName: 'Velvet Cafe & Grill',
+      merchantName: 'Cafe Time',
     },
     raast: {
       bankName: process.env.RAAST_BANK_NAME || 'Meezan Bank',
-      accountTitle: process.env.RAAST_ACCOUNT_TITLE || 'Velvet Cafe & Grill',
+      accountTitle: process.env.RAAST_ACCOUNT_TITLE || 'Cafe Time',
       iban: process.env.RAAST_IBAN || 'PK36MEZN0002140104829104',
       raastId: process.env.RAAST_ID || '03001234567',
     },

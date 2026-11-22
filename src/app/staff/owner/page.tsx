@@ -79,52 +79,52 @@ export default function OwnerDashboardPage() {
         <div className="space-y-6">
           {/* Top KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#C9A227]/40 bg-gradient-to-br from-[#4A0B1E] to-[#6B132E] p-5 text-white shadow-lg">
+            <div className="rounded-2xl border border-[#C9A227]/40 bg-gradient-to-br from-[#3B2314] to-[#5C3620] p-5 text-white shadow-lg">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-[#E8D28A]">Collected Revenue</span>
                 <TrendingUp className="h-5 w-5 text-[#E8D28A]" />
               </div>
               <p className="mt-2 font-serif text-3xl font-bold">{formatPKR(data.totalRevenue)}</p>
-              <p className="mt-1 text-[11px] text-[#F2DFD8]">
+              <p className="mt-1 text-[11px] text-[#EFE3D8]">
                 {data.paidOrdersCount} paid orders • Pending: {formatPKR(data.pendingAmount)}
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#73545E]">Net Profit</span>
+                <span className="text-xs font-semibold text-[#6E5648]">Net Profit</span>
                 <Banknote className="h-5 w-5 text-emerald-600" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-bold text-[#4A0B1E]">
+              <p className="mt-2 font-serif text-3xl font-bold text-[#3B2314]">
                 {formatPKR(data.netProfit)}
               </p>
-              <p className="mt-1 text-[11px] text-[#73545E]">
+              <p className="mt-1 text-[11px] text-[#6E5648]">
                 Expenses recorded: {formatPKR(data.totalExpenses)}
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#73545E]">Live Floor Occupancy</span>
-                <Users className="h-5 w-5 text-[#6B132E]" />
+                <span className="text-xs font-semibold text-[#6E5648]">Live Floor Occupancy</span>
+                <Users className="h-5 w-5 text-[#5C3620]" />
               </div>
-              <p className="mt-2 font-serif text-3xl font-bold text-[#4A0B1E]">
+              <p className="mt-2 font-serif text-3xl font-bold text-[#3B2314]">
                 {data.occupiedTables} / {data.totalTables}
               </p>
-              <p className="mt-1 text-[11px] text-[#73545E]">
+              <p className="mt-1 text-[11px] text-[#6E5648]">
                 Total orders today: {data.totalOrders}
               </p>
             </div>
 
             <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[#73545E]">Database &amp; Alerts</span>
+                <span className="text-xs font-semibold text-[#6E5648]">Database &amp; Alerts</span>
                 <Database className="h-5 w-5 text-[#C9A227]" />
               </div>
-              <p className="mt-2 font-serif text-xl font-bold text-[#4A0B1E]">
+              <p className="mt-2 font-serif text-xl font-bold text-[#3B2314]">
                 {data.supabaseEnabled ? 'Supabase Live Sync' : 'Local Engine Active'}
               </p>
-              <p className="mt-1 text-[11px] text-[#73545E]">
+              <p className="mt-1 text-[11px] text-[#6E5648]">
                 Low stock warnings: {data.lowStockItems.length}
               </p>
             </div>
@@ -133,14 +133,14 @@ export default function OwnerDashboardPage() {
           {/* Payment Methods & Top Dishes */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
-              <h2 className="mb-4 font-serif text-xl font-bold text-[#4A0B1E]">
+              <h2 className="mb-4 font-serif text-xl font-bold text-[#3B2314]">
                 Payment Gateway Breakdown
               </h2>
               <div className="grid grid-cols-2 gap-3">
                 {[
                   { label: 'Easypaisa', val: data.paymentBreakdown.EASYPAISA, color: 'border-emerald-300 bg-emerald-50 text-emerald-900' },
                   { label: 'JazzCash', val: data.paymentBreakdown.JAZZCASH, color: 'border-rose-300 bg-rose-50 text-rose-900' },
-                  { label: 'Bank / Raast', val: data.paymentBreakdown.BANK_TRANSFER, color: 'border-[#6B132E]/30 bg-[#FAF6F0] text-[#4A0B1E]' },
+                  { label: 'Bank / Raast', val: data.paymentBreakdown.BANK_TRANSFER, color: 'border-[#5C3620]/30 bg-[#FAF6F0] text-[#3B2314]' },
                   { label: 'Cash on Counter', val: data.paymentBreakdown.CASH, color: 'border-[#C9A227]/50 bg-amber-50 text-amber-950' },
                 ].map((box) => (
                   <div key={box.label} className={`rounded-2xl border p-4 ${box.color}`}>
@@ -152,12 +152,12 @@ export default function OwnerDashboardPage() {
             </div>
 
             <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
-              <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-bold text-[#4A0B1E]">
-                <Flame className="h-5 w-5 text-[#6B132E]" />
+              <h2 className="mb-4 flex items-center gap-2 font-serif text-xl font-bold text-[#3B2314]">
+                <Flame className="h-5 w-5 text-[#5C3620]" />
                 Top Selling Dishes
               </h2>
               {data.topDishes.length === 0 ? (
-                <p className="py-8 text-center text-xs text-[#73545E]">
+                <p className="py-8 text-center text-xs text-[#6E5648]">
                   Place your first order to see top dishes here.
                 </p>
               ) : (
@@ -168,15 +168,15 @@ export default function OwnerDashboardPage() {
                       className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-white px-4 py-2.5"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#6B132E] text-[11px] font-bold text-[#E8D28A]">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#5C3620] text-[11px] font-bold text-[#E8D28A]">
                           {idx + 1}
                         </span>
                         <div>
-                          <p className="text-xs font-bold text-[#4A0B1E]">{dish.name}</p>
-                          <p className="text-[10px] text-[#73545E]">{dish.count} ordered</p>
+                          <p className="text-xs font-bold text-[#3B2314]">{dish.name}</p>
+                          <p className="text-[10px] text-[#6E5648]">{dish.count} ordered</p>
                         </div>
                       </div>
-                      <span className="text-xs font-bold text-[#6B132E]">
+                      <span className="text-xs font-bold text-[#5C3620]">
                         {formatPKR(dish.revenue)}
                       </span>
                     </div>
@@ -189,7 +189,7 @@ export default function OwnerDashboardPage() {
           {/* Low Stock + Recent Payments */}
           <div className="grid gap-6 lg:grid-cols-2">
             <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
-              <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-bold text-[#4A0B1E]">
+              <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-bold text-[#3B2314]">
                 <AlertTriangle className="h-5 w-5 text-amber-600" />
                 Low Stock Watch (Threshold ≤ 25 pieces)
               </h2>
@@ -215,12 +215,12 @@ export default function OwnerDashboardPage() {
             </div>
 
             <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm">
-              <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-bold text-[#4A0B1E]">
+              <h2 className="mb-3 flex items-center gap-2 font-serif text-lg font-bold text-[#3B2314]">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600" />
                 Recent Verified Payments
               </h2>
               {data.recentPayments.length === 0 ? (
-                <p className="py-6 text-center text-xs text-[#73545E]">
+                <p className="py-6 text-center text-xs text-[#6E5648]">
                   No completed payments recorded yet.
                 </p>
               ) : (
@@ -231,10 +231,10 @@ export default function OwnerDashboardPage() {
                       className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-white px-3.5 py-2 text-xs"
                     >
                       <div>
-                        <p className="font-bold text-[#4A0B1E]">
+                        <p className="font-bold text-[#3B2314]">
                           Table {p.tableNumber} • {p.orderNumber}
                         </p>
-                        <p className="text-[10px] text-[#73545E]">
+                        <p className="text-[10px] text-[#6E5648]">
                           {formatPaymentMethod(p.method)} • {p.referenceId}
                         </p>
                       </div>

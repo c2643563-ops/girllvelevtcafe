@@ -145,17 +145,17 @@ function MenuContent() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] pb-28 text-[#2A0914] dark:bg-[#12060A] dark:text-[#FAF6F0] transition-colors">
+    <div className="min-h-screen bg-[#FAF6F0] pb-28 text-[#24140B] dark:bg-[#140C07] dark:text-[#FAF6F0] transition-colors">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-[#C9A227]/30 bg-[#FFFDF9]/95 backdrop-blur dark:bg-[#16080D]/95 dark:border-[#C9A227]/20">
+      <header className="sticky top-0 z-30 border-b border-[#C9A227]/30 bg-[#FFFDF9]/95 backdrop-blur dark:bg-[#1A100A]/95 dark:border-[#C9A227]/20">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3.5">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6B132E] text-[#E8D28A] shadow">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5C3620] text-[#E8D28A] shadow">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="font-serif text-lg font-bold text-[#4A0B1E] dark:text-[#FFFDF9] sm:text-xl">
-                Velvet Cafe &amp; Grill
+              <h1 className="font-serif text-lg font-bold text-[#3B2314] dark:text-[#FFFDF9] sm:text-xl">
+                Cafe Time
               </h1>
               <p className="text-[11px] font-semibold uppercase tracking-widest text-[#9A7418] dark:text-[#C9A227]">
                 QR Table Ordering
@@ -164,13 +164,13 @@ function MenuContent() {
           </Link>
 
           <div className="flex items-center gap-2">
-            <label className="hidden text-xs font-semibold text-[#6B4A54] dark:text-[#D9C7CD] sm:inline">
+            <label className="hidden text-xs font-semibold text-[#664F42] dark:text-[#D7C8BD] sm:inline">
               Table:
             </label>
             <select
               value={tableNumber}
               onChange={(e) => setTableNumber(Number(e.target.value))}
-              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-3 py-2 text-xs font-bold text-[#4A0B1E] focus:outline-none dark:bg-[#240D15] dark:text-[#E8D28A]"
+              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-3 py-2 text-xs font-bold text-[#3B2314] focus:outline-none dark:bg-[#2B1B12] dark:text-[#E8D28A]"
             >
               {Array.from({ length: 15 }, (_, idx) => idx + 1).map((t) => (
                 <option key={t} value={t}>
@@ -181,7 +181,7 @@ function MenuContent() {
 
             <button
               onClick={() => setCartOpen(true)}
-              className="relative flex items-center gap-2 rounded-xl bg-[#6B132E] px-3.5 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#4A0B1E] transition"
+              className="relative flex items-center gap-2 rounded-xl bg-[#5C3620] px-3.5 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#3B2314] transition"
             >
               <ShoppingBag className="h-4 w-4 text-[#E8D28A]" />
               <span>{cartCount}</span>
@@ -193,17 +193,17 @@ function MenuContent() {
       </header>
 
       {/* Elegant Table Banner */}
-      <div className="bg-gradient-to-r from-[#4A0B1E] via-[#6B132E] to-[#4A0B1E] px-4 py-6 text-[#FFFDF9]">
+      <div className="bg-gradient-to-r from-[#3B2314] via-[#5C3620] to-[#3B2314] px-4 py-6 text-[#FFFDF9]">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#2A0914]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#24140B]">
               <UtensilsCrossed className="h-3 w-3" />
               DINE-IN • TABLE {tableNumber}
             </span>
             <h2 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
               Curated Charcoal Grill &amp; Cafe Menu
             </h2>
-            <p className="mt-1 text-xs text-[#EEDFD9] sm:text-sm">
+            <p className="mt-1 text-xs text-[#EDE0D5] sm:text-sm">
               Order straight from your table — track kitchen progress live &amp; pay with Easypaisa, JazzCash, Bank or Cash.
             </p>
           </div>
@@ -215,14 +215,14 @@ function MenuContent() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search steaks, burgers, chai..."
-              className="w-full rounded-xl border border-[#E8D28A]/40 bg-white/10 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-[#D9C1C8] focus:bg-white/15 focus:outline-none"
+              className="w-full rounded-xl border border-[#E8D28A]/40 bg-white/10 py-2.5 pl-9 pr-3 text-sm text-white placeholder:text-[#D4BEB0] focus:bg-white/15 focus:outline-none"
             />
           </div>
         </div>
       </div>
 
       {/* Category Pills */}
-      <div className="sticky top-[65px] z-20 border-b border-[#E7DCCB] bg-[#FAF6F0]/95 backdrop-blur dark:border-[#C9A227]/20 dark:bg-[#16080D]/95">
+      <div className="sticky top-[65px] z-20 border-b border-[#E7DCCB] bg-[#FAF6F0]/95 backdrop-blur dark:border-[#C9A227]/20 dark:bg-[#1A100A]/95">
         <div className="mx-auto flex max-w-6xl gap-2 overflow-x-auto px-4 py-3">
           {categories.map((cat) => (
             <button
@@ -230,8 +230,8 @@ function MenuContent() {
               onClick={() => setActiveCategory(cat)}
               className={`shrink-0 rounded-full px-4 py-1.5 text-xs font-bold transition ${
                 activeCategory === cat
-                  ? 'bg-[#6B132E] text-[#FFFDF9] shadow'
-                  : 'border border-[#D8CCBA] bg-white text-[#4A0B1E] hover:border-[#6B132E] dark:border-[#C9A227]/30 dark:bg-[#240D15] dark:text-[#FAF6F0]'
+                  ? 'bg-[#5C3620] text-[#FFFDF9] shadow'
+                  : 'border border-[#D8CCBA] bg-white text-[#3B2314] hover:border-[#5C3620] dark:border-[#C9A227]/30 dark:bg-[#2B1B12] dark:text-[#FAF6F0]'
               }`}
             >
               {cat}
@@ -250,8 +250,8 @@ function MenuContent() {
           </div>
         ) : filteredMenu.length === 0 ? (
           <div className="rounded-2xl border border-[#E3D7C5] bg-white p-10 text-center">
-            <p className="font-serif text-xl font-bold text-[#4A0B1E]">No dishes match your search</p>
-            <p className="mt-1 text-xs text-[#73545E]">Try clearing your search or selecting All categories.</p>
+            <p className="font-serif text-xl font-bold text-[#3B2314]">No dishes match your search</p>
+            <p className="mt-1 text-xs text-[#6E5648]">Try clearing your search or selecting All categories.</p>
           </div>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -260,11 +260,11 @@ function MenuContent() {
               return (
                 <div
                   key={item.id}
-                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] shadow-sm hover:border-[#C9A227] hover:shadow-lg dark:border-[#C9A227]/25 dark:bg-[#1B0A10] transition"
+                  className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] shadow-sm hover:border-[#C9A227] hover:shadow-lg dark:border-[#C9A227]/25 dark:bg-[#24160E] transition"
                 >
                   <div>
                     {/* Dish Photo */}
-                    <div className="relative h-48 w-full overflow-hidden bg-[#2B0611]">
+                    <div className="relative h-48 w-full overflow-hidden bg-[#2A170D]">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={item.imageUrl || `/menu/${item.id}.jpg`}
@@ -274,11 +274,11 @@ function MenuContent() {
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/20" />
                       <div className="absolute left-3 right-3 top-3 flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-[#FFFDF9]/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B132E] shadow">
+                        <span className="rounded-full bg-[#FFFDF9]/95 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#5C3620] shadow">
                           {item.category}
                         </span>
                         {item.tag && (
-                          <span className="rounded-full bg-[#C9A227] px-2.5 py-0.5 text-[10px] font-bold text-[#2A0914] shadow">
+                          <span className="rounded-full bg-[#C9A227] px-2.5 py-0.5 text-[10px] font-bold text-[#24140B] shadow">
                             {item.tag}
                           </span>
                         )}
@@ -286,10 +286,10 @@ function MenuContent() {
                     </div>
 
                     <div className="p-5 pb-0">
-                      <h3 className="font-serif text-xl font-bold text-[#4A0B1E] dark:text-[#FFFDF9] leading-snug">
+                      <h3 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9] leading-snug">
                         {item.name}
                       </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#6E4F59] dark:text-[#D9C7CD]">
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#6A5245] dark:text-[#D7C8BD]">
                         {item.description}
                       </p>
                     </div>
@@ -297,10 +297,10 @@ function MenuContent() {
 
                   <div className="mx-5 mb-5 mt-5 flex items-center justify-between border-t border-[#F0E7D8] pt-3.5 dark:border-[#C9A227]/20">
                     <div>
-                      <p className="font-serif text-lg font-bold text-[#6B132E] dark:text-[#E8D28A]">
+                      <p className="font-serif text-lg font-bold text-[#5C3620] dark:text-[#E8D28A]">
                         {formatPKR(item.price)}
                       </p>
-                      <p className="flex items-center gap-1 text-[10px] text-[#8B6A75] dark:text-[#B99FA8]">
+                      <p className="flex items-center gap-1 text-[10px] text-[#876D5E] dark:text-[#B39B8D]">
                         <Clock className="h-3 w-3" /> {item.prepMinutes} mins
                       </p>
                     </div>
@@ -308,25 +308,25 @@ function MenuContent() {
                     {qty === 0 ? (
                       <button
                         onClick={() => addToCart(item)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#6B132E] px-4 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#4A0B1E] transition"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#5C3620] px-4 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#3B2314] transition"
                       >
                         <Plus className="h-3.5 w-3.5 text-[#E8D28A]" />
                         Add
                       </button>
                     ) : (
-                      <div className="flex items-center gap-2 rounded-xl border border-[#6B132E] bg-[#FAF6F0] p-1">
+                      <div className="flex items-center gap-2 rounded-xl border border-[#5C3620] bg-[#FAF6F0] p-1">
                         <button
                           onClick={() => updateQty(item.id, -1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#4A0B1E] shadow-sm hover:bg-[#6B132E] hover:text-white transition"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-[#3B2314] shadow-sm hover:bg-[#5C3620] hover:text-white transition"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="min-w-[20px] text-center text-xs font-bold text-[#4A0B1E]">
+                        <span className="min-w-[20px] text-center text-xs font-bold text-[#3B2314]">
                           {qty}
                         </span>
                         <button
                           onClick={() => updateQty(item.id, 1)}
-                          className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#6B132E] text-white shadow-sm hover:bg-[#4A0B1E] transition"
+                          className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#5C3620] text-white shadow-sm hover:bg-[#3B2314] transition"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -343,7 +343,7 @@ function MenuContent() {
       {/* Floating Bottom Cart Bar */}
       {cartCount > 0 && !cartOpen && (
         <div className="fixed bottom-4 left-0 right-0 z-30 px-4">
-          <div className="mx-auto flex max-w-xl items-center justify-between rounded-2xl border border-[#C9A227]/60 bg-[#4A0B1E] px-5 py-3.5 text-[#FFFDF9] shadow-2xl">
+          <div className="mx-auto flex max-w-xl items-center justify-between rounded-2xl border border-[#C9A227]/60 bg-[#3B2314] px-5 py-3.5 text-[#FFFDF9] shadow-2xl">
             <div>
               <p className="text-xs text-[#E8D28A] font-semibold">
                 Table {tableNumber} • {cartCount} {cartCount === 1 ? 'item' : 'items'}
@@ -352,7 +352,7 @@ function MenuContent() {
             </div>
             <button
               onClick={() => setCartOpen(true)}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-2.5 text-sm font-bold text-[#2A0914] shadow hover:bg-[#E8D28A] transition"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-2.5 text-sm font-bold text-[#24140B] shadow hover:bg-[#E8D28A] transition"
             >
               View Cart &amp; Order
               <ArrowRight className="h-4 w-4" />
@@ -364,11 +364,11 @@ function MenuContent() {
       {/* Slide-over Cart & Checkout Drawer */}
       {cartOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm">
-          <div className="flex h-full w-full max-w-md flex-col bg-[#FFFDF9] shadow-2xl dark:bg-[#1B0A10] dark:text-[#FAF6F0]">
-            <div className="flex items-center justify-between border-b border-[#E5DAC8] bg-[#4A0B1E] px-5 py-4 text-[#FFFDF9] dark:border-[#C9A227]/30">
+          <div className="flex h-full w-full max-w-md flex-col bg-[#FFFDF9] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
+            <div className="flex items-center justify-between border-b border-[#E5DAC8] bg-[#3B2314] px-5 py-4 text-[#FFFDF9] dark:border-[#C9A227]/30">
               <div>
-                <h3 className="font-serif text-xl font-bold">Your Velvet Order</h3>
-                <p className="text-xs text-[#E8D28A]">Table {tableNumber} • Velvet Cafe &amp; Grill</p>
+                <h3 className="font-serif text-xl font-bold">Your Cafe Time Order</h3>
+                <p className="text-xs text-[#E8D28A]">Table {tableNumber} • Cafe Time</p>
               </div>
               <button
                 onClick={() => setCartOpen(false)}
@@ -381,7 +381,7 @@ function MenuContent() {
             <form onSubmit={handlePlaceOrder} className="flex flex-1 flex-col overflow-hidden">
               <div className="flex-1 overflow-y-auto p-5 space-y-4">
                 {cart.length === 0 ? (
-                  <p className="py-12 text-center text-sm text-[#73545E]">
+                  <p className="py-12 text-center text-sm text-[#6E5648]">
                     Your cart is empty. Add signature dishes from the menu!
                   </p>
                 ) : (
@@ -393,8 +393,8 @@ function MenuContent() {
                           className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] p-3"
                         >
                           <div className="pr-3">
-                            <p className="text-sm font-bold text-[#4A0B1E]">{entry.item.name}</p>
-                            <p className="text-xs text-[#73545E]">
+                            <p className="text-sm font-bold text-[#3B2314]">{entry.item.name}</p>
+                            <p className="text-xs text-[#6E5648]">
                               {formatPKR(entry.item.price)} each
                             </p>
                           </div>
@@ -402,7 +402,7 @@ function MenuContent() {
                             <button
                               type="button"
                               onClick={() => updateQty(entry.item.id, -1)}
-                              className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#4A0B1E]"
+                              className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#3B2314]"
                             >
                               -
                             </button>
@@ -410,7 +410,7 @@ function MenuContent() {
                             <button
                               type="button"
                               onClick={() => updateQty(entry.item.id, 1)}
-                              className="h-7 w-7 rounded-lg bg-[#6B132E] text-xs font-bold text-white"
+                              className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
                             >
                               +
                             </button>
@@ -426,8 +426,8 @@ function MenuContent() {
                           onClick={() => setOrderType('DINE_IN')}
                           className={`rounded-xl border py-2 text-xs font-bold transition ${
                             orderType === 'DINE_IN'
-                              ? 'border-[#6B132E] bg-[#6B132E] text-white'
-                              : 'border-[#D8CCBA] bg-white text-[#4A0B1E]'
+                              ? 'border-[#5C3620] bg-[#5C3620] text-white'
+                              : 'border-[#D8CCBA] bg-white text-[#3B2314]'
                           }`}
                         >
                           Dine-In (Table {tableNumber})
@@ -437,8 +437,8 @@ function MenuContent() {
                           onClick={() => setOrderType('TAKEAWAY')}
                           className={`rounded-xl border py-2 text-xs font-bold transition ${
                             orderType === 'TAKEAWAY'
-                              ? 'border-[#6B132E] bg-[#6B132E] text-white'
-                              : 'border-[#D8CCBA] bg-white text-[#4A0B1E]'
+                              ? 'border-[#5C3620] bg-[#5C3620] text-white'
+                              : 'border-[#D8CCBA] bg-white text-[#3B2314]'
                           }`}
                         >
                           Takeaway Bag
@@ -446,7 +446,7 @@ function MenuContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-[#5C3A45] dark:text-[#E8D28A]">
+                        <label className="mb-1 block text-xs font-semibold text-[#5C4538] dark:text-[#E8D28A]">
                           Your Name (optional)
                         </label>
                         <input
@@ -454,12 +454,12 @@ function MenuContent() {
                           value={customerName}
                           onChange={(e) => setCustomerName(e.target.value)}
                           placeholder={`Table ${tableNumber} Guest`}
-                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#2A0914] focus:border-[#6B132E] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#240D15] dark:text-[#FAF6F0]"
+                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-[#5C3A45] dark:text-[#E8D28A]">
+                        <label className="mb-1 block text-xs font-semibold text-[#5C4538] dark:text-[#E8D28A]">
                           Phone (optional)
                         </label>
                         <input
@@ -467,12 +467,12 @@ function MenuContent() {
                           value={customerPhone}
                           onChange={(e) => setCustomerPhone(e.target.value)}
                           placeholder="0300-1234567"
-                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#2A0914] focus:border-[#6B132E] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#240D15] dark:text-[#FAF6F0]"
+                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-semibold text-[#5C3A45] dark:text-[#E8D28A]">
+                        <label className="mb-1 block text-xs font-semibold text-[#5C4538] dark:text-[#E8D28A]">
                           Kitchen Special Instructions
                         </label>
                         <textarea
@@ -480,7 +480,7 @@ function MenuContent() {
                           value={orderNotes}
                           onChange={(e) => setOrderNotes(e.target.value)}
                           placeholder="e.g., Medium-well steak, extra garlic sauce..."
-                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#2A0914] focus:border-[#6B132E] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#240D15] dark:text-[#FAF6F0]"
+                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
                         />
                       </div>
                     </div>
@@ -495,17 +495,17 @@ function MenuContent() {
               </div>
 
               {cart.length > 0 && (
-                <div className="border-t border-[#E5DAC8] bg-[#FAF6F0] p-5 space-y-3 dark:border-[#C9A227]/25 dark:bg-[#16080D]">
+                <div className="border-t border-[#E5DAC8] bg-[#FAF6F0] p-5 space-y-3 dark:border-[#C9A227]/25 dark:bg-[#1A100A]">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#6B4A54] dark:text-[#D9C7CD]">Order Total</span>
-                    <span className="font-serif text-2xl font-bold text-[#6B132E] dark:text-[#E8D28A]">
+                    <span className="text-sm font-semibold text-[#664F42] dark:text-[#D7C8BD]">Order Total</span>
+                    <span className="font-serif text-2xl font-bold text-[#5C3620] dark:text-[#E8D28A]">
                       {formatPKR(cartTotal)}
                     </span>
                   </div>
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#6B132E] py-3.5 text-sm font-bold text-[#FFFDF9] shadow-lg hover:bg-[#4A0B1E] disabled:opacity-60 transition"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#5C3620] py-3.5 text-sm font-bold text-[#FFFDF9] shadow-lg hover:bg-[#3B2314] disabled:opacity-60 transition"
                   >
                     <ChefHat className="h-4 w-4 text-[#E8D28A]" />
                     {submitting ? 'Sending to Kitchen...' : 'Place Order & Proceed to Payment'}
@@ -524,8 +524,8 @@ export default function MenuPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0] text-[#4A0B1E]">
-          Loading Velvet Cafe &amp; Grill Menu...
+        <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0] text-[#3B2314]">
+          Loading Cafe Time Menu...
         </div>
       }
     >

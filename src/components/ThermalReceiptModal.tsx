@@ -18,14 +18,14 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
       <div className="relative w-full max-w-md rounded-2xl bg-[#FFFDF9] p-6 shadow-2xl border border-[#C9A227]/40">
         <div className="no-print mb-4 flex items-center justify-between border-b border-[#E8DFD1] pb-3">
           <div>
-            <h3 className="font-serif text-lg font-bold text-[#4A0B1E]">
+            <h3 className="font-serif text-lg font-bold text-[#3B2314]">
               80mm Thermal POS Receipt
             </h3>
-            <p className="text-xs text-[#6B4A54]">Ready for thermal printer or PDF save</p>
+            <p className="text-xs text-[#664F42]">Ready for thermal printer or PDF save</p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#6B4A54] hover:bg-[#FAF6F0]"
+            className="rounded-lg p-1.5 text-[#664F42] hover:bg-[#FAF6F0]"
             aria-label="Close receipt"
           >
             <X className="h-5 w-5" />
@@ -35,7 +35,7 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
         {/* Actual 80mm Receipt Area */}
         <div className="thermal-receipt-print mx-auto max-w-[300px] rounded-lg border border-dashed border-[#C9A227] bg-white p-4 font-mono text-xs text-neutral-900 shadow-inner">
           <div className="text-center border-b border-dashed border-neutral-400 pb-3 mb-3">
-            <p className="text-base font-bold tracking-wide uppercase">VELVET CAFE &amp; GRILL</p>
+            <p className="text-base font-bold tracking-wide uppercase">CAFE TIME</p>
             <p className="text-[11px] text-neutral-600">Artisan Charcoal Grill &amp; Specialty Coffee</p>
             <p className="text-[10px] text-neutral-500 mt-0.5">Tel: +92 300 1234567</p>
           </div>
@@ -103,22 +103,22 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
             {order.paymentReference && (
               <p className="text-[10px] text-neutral-600">Ref: {order.paymentReference}</p>
             )}
-            <p className="pt-2 text-[11px] font-semibold">Thank you for dining at Velvet Cafe &amp; Grill!</p>
-            <p className="text-[10px] text-neutral-500">Powered by Velvet POS</p>
+            <p className="pt-2 text-[11px] font-semibold">Thank you for dining at Cafe Time!</p>
+            <p className="text-[10px] text-neutral-500">Powered by Cafe Time POS</p>
           </div>
         </div>
 
         <div className="no-print mt-5 flex gap-3">
           <button
             onClick={() => window.print()}
-            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#6B132E] px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] shadow hover:bg-[#4A0B1E] transition"
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#5C3620] px-4 py-2.5 text-sm font-semibold text-[#FFFDF9] shadow hover:bg-[#3B2314] transition"
           >
             <Printer className="h-4 w-4" />
             Print 80mm Receipt
           </button>
           <button
             onClick={onClose}
-            className="rounded-xl border border-[#D8CCBA] px-4 py-2.5 text-sm font-semibold text-[#4A0B1E] hover:bg-[#FAF6F0] transition"
+            className="rounded-xl border border-[#D8CCBA] px-4 py-2.5 text-sm font-semibold text-[#3B2314] hover:bg-[#FAF6F0] transition"
           >
             Close
           </button>

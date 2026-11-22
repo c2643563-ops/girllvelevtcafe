@@ -71,9 +71,9 @@ export default function OrderTrackerPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0] text-[#4A0B1E]">
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0] text-[#3B2314]">
         <div className="text-center space-y-2">
-          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[#6B132E] border-t-transparent" />
+          <div className="mx-auto h-9 w-9 animate-spin rounded-full border-2 border-[#5C3620] border-t-transparent" />
           <p className="font-serif text-lg">Loading your live order...</p>
         </div>
       </div>
@@ -84,13 +84,13 @@ export default function OrderTrackerPage() {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#FAF6F0] p-6">
         <div className="max-w-md rounded-3xl border border-[#E3D7C5] bg-white p-8 text-center shadow-lg">
-          <h1 className="font-serif text-2xl font-bold text-[#4A0B1E]">Order Not Found</h1>
-          <p className="mt-2 text-sm text-[#73545E]">
+          <h1 className="font-serif text-2xl font-bold text-[#3B2314]">Order Not Found</h1>
+          <p className="mt-2 text-sm text-[#6E5648]">
             This order reference could not be located.
           </p>
           <Link
             href="/menu?table=1"
-            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#6B132E] px-5 py-2.5 text-sm font-bold text-white"
+            className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#5C3620] px-5 py-2.5 text-sm font-bold text-white"
           >
             Back to Menu
           </Link>
@@ -105,26 +105,26 @@ export default function OrderTrackerPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] pb-16 text-[#2A0914] dark:bg-[#12060A] dark:text-[#FAF6F0] transition-colors">
-      <header className="border-b border-[#C9A227]/30 bg-[#FFFDF9] dark:bg-[#16080D] dark:border-[#C9A227]/20">
+    <div className="min-h-screen bg-[#FAF6F0] pb-16 text-[#24140B] dark:bg-[#140C07] dark:text-[#FAF6F0] transition-colors">
+      <header className="border-b border-[#C9A227]/30 bg-[#FFFDF9] dark:bg-[#1A100A] dark:border-[#C9A227]/20">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3.5">
           <Link
             href={`/menu?table=${order.tableNumber}`}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#6B132E] dark:text-[#E8D28A] hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-[#5C3620] dark:text-[#E8D28A] hover:underline"
           >
             <ArrowLeft className="h-4 w-4" />
             Back to Table {order.tableNumber} Menu
           </Link>
           <div className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-[#C9A227]" />
-            <span className="font-serif text-base font-bold text-[#4A0B1E] dark:text-[#FFFDF9]">
-              Velvet Cafe &amp; Grill
+            <span className="font-serif text-base font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+              Cafe Time
             </span>
           </div>
           <div className="flex items-center gap-2">
             <button
               onClick={() => setShowReceipt(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] px-3 py-1.5 text-xs font-bold text-[#4A0B1E] dark:border-[#C9A227]/40 dark:bg-[#240D15] dark:text-[#E8D28A]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] px-3 py-1.5 text-xs font-bold text-[#3B2314] dark:border-[#C9A227]/40 dark:bg-[#2B1B12] dark:text-[#E8D28A]"
             >
               <Printer className="h-3.5 w-3.5" />
               Receipt
@@ -136,21 +136,21 @@ export default function OrderTrackerPage() {
 
       <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
         {/* Order Header Card */}
-        <div className="rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#4A0B1E] to-[#6B132E] p-6 text-[#FFFDF9] shadow-xl">
+        <div className="rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#3B2314] to-[#5C3620] p-6 text-[#FFFDF9] shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#2A0914]">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#24140B]">
                 <UtensilsCrossed className="h-3 w-3" />
                 TABLE {order.tableNumber} • {order.orderNumber}
               </span>
               <h1 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
                 {order.status === 'COMPLETED' || order.status === 'READY'
-                  ? 'Your Velvet Order is Ready!'
+                  ? 'Your Cafe Time Order is Ready!'
                   : order.status === 'PREPARING'
                   ? 'Kitchen is Preparing Your Meal'
                   : 'Order Sent to Kitchen & Cashier'}
               </h1>
-              <p className="mt-1 text-xs text-[#F2DFD8]">
+              <p className="mt-1 text-xs text-[#EFE3D8]">
                 Guest: {order.customerName} • Real-time live status updates automatically
               </p>
             </div>
@@ -163,7 +163,7 @@ export default function OrderTrackerPage() {
                   order.paymentStatus === 'PAID'
                     ? 'bg-emerald-500 text-white'
                     : order.paymentStatus === 'PENDING_VERIFICATION'
-                    ? 'bg-amber-400 text-[#2A0914]'
+                    ? 'bg-amber-400 text-[#24140B]'
                     : 'bg-white/20 text-white'
                 }`}
               >
@@ -207,13 +207,13 @@ export default function OrderTrackerPage() {
         />
 
         {/* Order Summary */}
-        <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-6 shadow-sm dark:border-[#C9A227]/25 dark:bg-[#1B0A10]">
+        <div className="rounded-3xl border border-[#E3D7C5] bg-[#FFFDF9] p-6 shadow-sm dark:border-[#C9A227]/25 dark:bg-[#24160E]">
           <div className="mb-4 flex items-center justify-between border-b border-[#EFE5D5] pb-3 dark:border-[#C9A227]/20">
-            <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-[#4A0B1E] dark:text-[#FFFDF9]">
-              <ChefHat className="h-5 w-5 text-[#6B132E] dark:text-[#E8D28A]" />
+            <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+              <ChefHat className="h-5 w-5 text-[#5C3620] dark:text-[#E8D28A]" />
               Order Items ({order.items.length})
             </h3>
-            <span className="text-xs text-[#73545E] dark:text-[#D9C7CD]">
+            <span className="text-xs text-[#6E5648] dark:text-[#D7C8BD]">
               {new Date(order.createdAt).toLocaleTimeString('en-PK')}
             </span>
           </div>
@@ -222,10 +222,10 @@ export default function OrderTrackerPage() {
             {order.items.map((item) => (
               <div key={item.id} className="flex items-center justify-between py-3 text-sm">
                 <div>
-                  <span className="font-bold text-[#6B132E] dark:text-[#E8D28A]">{item.quantity}x </span>
-                  <span className="font-semibold text-[#2A0914] dark:text-[#FAF6F0]">{item.name}</span>
+                  <span className="font-bold text-[#5C3620] dark:text-[#E8D28A]">{item.quantity}x </span>
+                  <span className="font-semibold text-[#24140B] dark:text-[#FAF6F0]">{item.name}</span>
                 </div>
-                <span className="font-bold text-[#4A0B1E] dark:text-[#E8D28A]">
+                <span className="font-bold text-[#3B2314] dark:text-[#E8D28A]">
                   {formatPKR(item.price * item.quantity)}
                 </span>
               </div>
@@ -233,7 +233,7 @@ export default function OrderTrackerPage() {
           </div>
 
           {order.notes && (
-            <div className="mt-3 rounded-xl bg-[#FAF6F0] p-3 text-xs text-[#6B4A54] dark:bg-[#240D15] dark:text-[#D9C7CD]">
+            <div className="mt-3 rounded-xl bg-[#FAF6F0] p-3 text-xs text-[#664F42] dark:bg-[#2B1B12] dark:text-[#D7C8BD]">
               <strong>Notes:</strong> {order.notes}
             </div>
           )}

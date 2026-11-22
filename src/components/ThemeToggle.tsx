@@ -8,7 +8,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const saved = localStorage.getItem('velvet-theme');
+    const saved = localStorage.getItem('cafe-time-theme');
     const isDark = saved === 'dark';
     setDark(isDark);
     document.documentElement.classList.toggle('dark', isDark);
@@ -19,7 +19,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
     const next = !dark;
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
-    localStorage.setItem('velvet-theme', next ? 'dark' : 'light');
+    localStorage.setItem('cafe-time-theme', next ? 'dark' : 'light');
   };
 
   return (
@@ -28,7 +28,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
       onClick={toggle}
       aria-label={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
       title={dark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
-      className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A227]/50 bg-[#FAF6F0] px-2.5 py-2 text-xs font-bold text-[#4A0B1E] shadow-sm hover:border-[#6B132E] hover:bg-[#EFE5D5] dark:border-[#C9A227]/40 dark:bg-[#240D15] dark:text-[#E8D28A] dark:hover:bg-[#35131F] transition"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-[#C9A227]/50 bg-[#FAF6F0] px-2.5 py-2 text-xs font-bold text-[#3B2314] shadow-sm hover:border-[#5C3620] hover:bg-[#EFE5D5] dark:border-[#C9A227]/40 dark:bg-[#2B1B12] dark:text-[#E8D28A] dark:hover:bg-[#3E271A] transition"
     >
       {mounted && dark ? (
         <>
@@ -37,7 +37,7 @@ export function ThemeToggle({ compact = false }: { compact?: boolean }) {
         </>
       ) : (
         <>
-          <Moon className="h-3.5 w-3.5 text-[#6B132E] dark:text-[#E8D28A]" />
+          <Moon className="h-3.5 w-3.5 text-[#5C3620] dark:text-[#E8D28A]" />
           {!compact && <span className="hidden sm:inline">Dark</span>}
         </>
       )}

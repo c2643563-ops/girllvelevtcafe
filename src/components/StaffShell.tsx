@@ -94,11 +94,11 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
 
   if (!authChecked) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#16080D] text-[#FAF6F0]">
+      <div className="flex min-h-screen items-center justify-center bg-[#1A100A] text-[#FAF6F0]">
         <div className="text-center space-y-3">
           <div className="mx-auto h-10 w-10 animate-spin rounded-full border-2 border-[#C9A227] border-t-transparent" />
           <p className="font-serif text-lg tracking-wide text-[#E8D28A]">
-            Velvet Cafe &amp; Grill Staff Portal...
+            Cafe Time Staff Portal...
           </p>
         </div>
       </div>
@@ -139,16 +139,16 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
   ].filter((item) => !user || item.roles.includes(user.role));
 
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between bg-[#16080D] text-[#FAF6F0] p-5 border-r border-[#C9A227]/20">
+    <div className="flex h-full flex-col justify-between bg-[#1A100A] text-[#FAF6F0] p-5 border-r border-[#C9A227]/20">
       <div>
         {/* Brand */}
         <Link href="/" className="flex items-center gap-3 pb-6 border-b border-[#C9A227]/20">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#6B132E] to-[#4A0B1E] border border-[#C9A227]/50 shadow-lg">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#5C3620] to-[#3B2314] border border-[#C9A227]/50 shadow-lg">
             <Sparkles className="h-5 w-5 text-[#E8D28A]" />
           </div>
           <div>
             <p className="font-serif text-base font-bold leading-tight text-[#FFFDF9]">
-              Velvet Cafe &amp; Grill
+              Cafe Time
             </p>
             <p className="text-[10px] uppercase tracking-[0.2em] text-[#C9A227]">
               Staff Command
@@ -168,8 +168,8 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
                 onClick={() => setMobileNavOpen(false)}
                 className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
                   active
-                    ? 'bg-gradient-to-r from-[#6B132E] to-[#8C1D3F] text-[#FFFDF9] shadow-md border border-[#C9A227]/40'
-                    : 'text-[#D6C5CA] hover:bg-white/5 hover:text-[#FFFDF9]'
+                    ? 'bg-gradient-to-r from-[#5C3620] to-[#7A492C] text-[#FFFDF9] shadow-md border border-[#C9A227]/40'
+                    : 'text-[#CFC0B5] hover:bg-white/5 hover:text-[#FFFDF9]'
                 }`}
               >
                 <Icon className={`h-4 w-4 ${active ? 'text-[#E8D28A]' : 'text-[#C9A227]/80'}`} />
@@ -197,7 +197,7 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
             <Wifi className={`h-3.5 w-3.5 ${connected ? 'text-emerald-400' : 'text-amber-400'}`} />
             <span>{connected ? 'Socket.IO Live' : 'Reconnecting...'}</span>
           </span>
-          <span className="rounded bg-[#6B132E] px-1.5 py-0.5 text-[10px] text-[#E8D28A]">
+          <span className="rounded bg-[#5C3620] px-1.5 py-0.5 text-[10px] text-[#E8D28A]">
             {supabaseOn ? 'Supabase' : 'Local DB'}
           </span>
         </div>
@@ -210,7 +210,7 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
             </p>
             <button
               onClick={handleLogout}
-              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 py-1.5 text-xs font-medium text-[#EBDCE0] hover:bg-red-900/40 transition"
+              className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 py-1.5 text-xs font-medium text-[#E6D6C8] hover:bg-red-900/40 transition"
             >
               <LogOut className="h-3.5 w-3.5" />
               Sign Out
@@ -222,7 +222,7 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
   );
 
   return (
-    <div className="flex min-h-screen bg-[#FAF6F0] dark:bg-[#12060A] transition-colors">
+    <div className="flex min-h-screen bg-[#FAF6F0] dark:bg-[#140C07] transition-colors">
       {/* Desktop Dark Sidebar */}
       <aside className="no-print hidden w-64 shrink-0 lg:block">{sidebarContent}</aside>
 
@@ -239,25 +239,25 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
 
       {/* Main Content */}
       <div className="flex flex-1 flex-col min-w-0">
-        <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[#E5DAC8] bg-[#FFFDF9]/95 px-4 py-3.5 backdrop-blur dark:border-[#C9A227]/20 dark:bg-[#16080D]/95 sm:px-6">
+        <header className="no-print sticky top-0 z-30 flex items-center justify-between border-b border-[#E5DAC8] bg-[#FFFDF9]/95 px-4 py-3.5 backdrop-blur dark:border-[#C9A227]/20 dark:bg-[#1A100A]/95 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileNavOpen(!mobileNavOpen)}
-              className="rounded-xl border border-[#D8CCBA] p-2 text-[#4A0B1E] dark:border-[#C9A227]/30 dark:text-[#E8D28A] lg:hidden"
+              className="rounded-xl border border-[#D8CCBA] p-2 text-[#3B2314] dark:border-[#C9A227]/30 dark:text-[#E8D28A] lg:hidden"
               aria-label="Toggle Menu"
             >
               {mobileNavOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
             <div>
-              <h1 className="font-serif text-xl font-bold text-[#4A0B1E] dark:text-[#FFFDF9] sm:text-2xl">{title}</h1>
-              {subtitle && <p className="text-xs text-[#73545E] dark:text-[#D6C5CA]">{subtitle}</p>}
+              <h1 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9] sm:text-2xl">{title}</h1>
+              {subtitle && <p className="text-xs text-[#6E5648] dark:text-[#CFC0B5]">{subtitle}</p>}
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <Link
               href="/"
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] px-3 py-1.5 text-xs font-semibold text-[#4A0B1E] hover:border-[#6B132E] dark:border-[#C9A227]/30 dark:bg-[#240D15] dark:text-[#E8D28A] transition"
+              className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] px-3 py-1.5 text-xs font-semibold text-[#3B2314] hover:border-[#5C3620] dark:border-[#C9A227]/30 dark:bg-[#2B1B12] dark:text-[#E8D28A] transition"
             >
               Launcher Home
             </Link>

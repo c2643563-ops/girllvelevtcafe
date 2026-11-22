@@ -32,9 +32,9 @@ const config: Config = {
           foreground: 'hsl(var(--card-foreground))',
         },
         velvet: {
-          burgundy: '#6B132E',
-          deep: '#4A0B1E',
-          dark: '#16080D',
+          burgundy: '#5C3620',
+          deep: '#3B2314',
+          dark: '#1A100A',
           gold: '#C9A227',
           goldLight: '#E8D28A',
           cream: '#FAF6F0',

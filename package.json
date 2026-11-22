@@ -1,8 +1,8 @@
 {
-  "name": "velvet-cafe-grill",
+  "name": "cafe-time",
   "version": "1.0.0",
   "private": true,
-  "description": "Velvet Cafe & Grill - Full-Stack QR Ordering, POS, KDS, Inventory & Pakistani Payments System",
+  "description": "Cafe Time - Full-Stack QR Ordering, POS, KDS, Inventory & Pakistani Payments System",
   "scripts": {
     "dev": "node server.js",
     "build": "next build",

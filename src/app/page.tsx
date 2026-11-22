@@ -33,17 +33,17 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#FAF6F0] text-[#2A0914] dark:bg-[#12060A] dark:text-[#FAF6F0] transition-colors">
+    <div className="min-h-screen bg-[#FAF6F0] text-[#24140B] dark:bg-[#140C07] dark:text-[#FAF6F0] transition-colors">
       {/* Luxury Top Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#C9A227]/25 bg-[#FFFDF9]/90 backdrop-blur dark:bg-[#16080D]/90 dark:border-[#C9A227]/20">
+      <header className="sticky top-0 z-30 border-b border-[#C9A227]/25 bg-[#FFFDF9]/90 backdrop-blur dark:bg-[#1A100A]/90 dark:border-[#C9A227]/20">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#6B132E] text-[#E8D28A] shadow-md border border-[#C9A227]/50">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#5C3620] text-[#E8D28A] shadow-md border border-[#C9A227]/50">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
-              <span className="font-serif text-xl font-bold tracking-tight text-[#4A0B1E] dark:text-[#FFFDF9]">
-                Velvet Cafe &amp; Grill
+              <span className="font-serif text-xl font-bold tracking-tight text-[#3B2314] dark:text-[#FFFDF9]">
+                Cafe Time
               </span>
               <p className="text-[11px] uppercase tracking-[0.2em] text-[#9A7418] dark:text-[#C9A227]">
                 Artisan Charcoal &amp; Espresso
@@ -54,13 +54,13 @@ export default function HomePage() {
           <div className="flex items-center gap-2">
             <Link
               href={`/menu?table=${selectedTable}`}
-              className="rounded-xl bg-[#6B132E] px-4 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#4A0B1E] transition sm:text-sm"
+              className="rounded-xl bg-[#5C3620] px-4 py-2 text-xs font-bold text-[#FFFDF9] shadow hover:bg-[#3B2314] transition sm:text-sm"
             >
               Order Now
             </Link>
             <Link
               href="/staff/login"
-              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-4 py-2 text-xs font-bold text-[#4A0B1E] hover:bg-[#EFE5D5] dark:bg-[#240D15] dark:text-[#E8D28A] dark:hover:bg-[#35131F] transition sm:text-sm"
+              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-4 py-2 text-xs font-bold text-[#3B2314] hover:bg-[#EFE5D5] dark:bg-[#2B1B12] dark:text-[#E8D28A] dark:hover:bg-[#3E271A] transition sm:text-sm"
             >
               Staff Portal
             </Link>
@@ -70,18 +70,18 @@ export default function HomePage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden border-b border-[#C9A227]/20 bg-gradient-to-br from-[#4A0B1E] via-[#6B132E] to-[#2B0611] text-[#FFFDF9]">
+      <section className="relative overflow-hidden border-b border-[#C9A227]/20 bg-gradient-to-br from-[#3B2314] via-[#5C3620] to-[#2A170D] text-[#FFFDF9]">
         <div className="absolute inset-0 opacity-15 bg-[radial-gradient(circle_at_top_right,#E8D28A,transparent_55%)]" />
         <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:items-center lg:py-20">
           <div className="lg:col-span-7 space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#E8D28A]/40 bg-white/10 px-3.5 py-1 text-xs font-semibold uppercase tracking-widest text-[#E8D28A]">
               <Flame className="h-3.5 w-3.5" />
-              Welcome to Velvet Cafe &amp; Grill
+              Welcome to Cafe Time
             </span>
             <h1 className="font-serif text-4xl font-bold leading-tight sm:text-5xl lg:text-6xl">
-              Velvet Elegance, <span className="text-[#E8D28A]">Charcoal Perfection.</span>
+              Cafe Time Elegance, <span className="text-[#E8D28A]">Roasted &amp; Grilled to Perfection.</span>
             </h1>
-            <p className="max-w-2xl text-sm leading-relaxed text-[#F2E5DF] sm:text-base">
+            <p className="max-w-2xl text-sm leading-relaxed text-[#F0E4DA] sm:text-base">
               Scan your table&apos;s QR code to browse our signature charcoal steaks, smashed brioche burgers,
               artisan pasta, and Kashmiri saffron chai. Pay effortlessly with{' '}
               <strong className="text-[#E8D28A]">Easypaisa, JazzCash, Raast Bank Transfer, or Cash</strong>{' '}
@@ -100,7 +100,7 @@ export default function HomePage() {
                     onClick={() => setSelectedTable(t)}
                     className={`h-9 w-11 rounded-lg text-xs font-bold transition ${
                       selectedTable === t
-                        ? 'bg-[#C9A227] text-[#2A0914] shadow-lg'
+                        ? 'bg-[#C9A227] text-[#24140B] shadow-lg'
                         : 'bg-white/10 text-[#FAF6F0] hover:bg-white/20'
                     }`}
                   >
@@ -111,7 +111,7 @@ export default function HomePage() {
               <div className="mt-4 flex flex-wrap gap-3">
                 <Link
                   href={`/menu?table=${selectedTable}`}
-                  className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#2A0914] shadow-lg hover:bg-[#E8D28A] transition"
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-3 text-sm font-bold text-[#24140B] shadow-lg hover:bg-[#E8D28A] transition"
                 >
                   <UtensilsCrossed className="h-4 w-4" />
                   Open Table {selectedTable} Menu
@@ -130,14 +130,14 @@ export default function HomePage() {
 
           {/* Right: Live Website Launcher Card */}
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-[#C9A227]/40 bg-[#16080D]/95 p-6 shadow-2xl">
+            <div className="rounded-3xl border border-[#C9A227]/40 bg-[#1A100A]/95 p-6 shadow-2xl">
               <div className="flex items-center justify-between border-b border-white/10 pb-4 mb-4">
                 <div>
                   <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#C9A227]">
                     Live System Launcher
                   </p>
                   <h2 className="font-serif text-xl font-bold text-white mt-0.5">
-                    Velvet Control Center
+                    Cafe Time Control Center
                   </h2>
                 </div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 border border-emerald-500/30">
@@ -155,7 +155,7 @@ export default function HomePage() {
                     <CreditCard className="h-5 w-5 text-[#E8D28A]" />
                     <div>
                       <p className="text-sm font-bold text-white">Cashier POS (15 Tables)</p>
-                      <p className="text-[11px] text-[#CBB7BE]">Green payment ticks &amp; 80mm thermal receipts</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Green payment ticks &amp; 80mm thermal receipts</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />
@@ -169,7 +169,7 @@ export default function HomePage() {
                     <ChefHat className="h-5 w-5 text-[#E8D28A]" />
                     <div>
                       <p className="text-sm font-bold text-white">Kitchen Display (KDS)</p>
-                      <p className="text-[11px] text-[#CBB7BE]">Live incoming grill &amp; cafe tickets</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Live incoming grill &amp; cafe tickets</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />
@@ -183,7 +183,7 @@ export default function HomePage() {
                     <Package className="h-5 w-5 text-[#E8D28A]" />
                     <div>
                       <p className="text-sm font-bold text-white">Inventory &amp; Expenses</p>
-                      <p className="text-[11px] text-[#CBB7BE]">Burger boxes, cups, straws, tissues (25-pc alerts)</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Burger boxes, cups, straws, tissues (25-pc alerts)</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />
@@ -197,7 +197,7 @@ export default function HomePage() {
                     <QrCode className="h-5 w-5 text-[#E8D28A]" />
                     <div>
                       <p className="text-sm font-bold text-white">15 Table QR Code Studio</p>
-                      <p className="text-[11px] text-[#CBB7BE]">Scan from phone &amp; print table tents</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Scan from phone &amp; print table tents</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />
@@ -211,14 +211,14 @@ export default function HomePage() {
                     <LayoutDashboard className="h-5 w-5 text-[#E8D28A]" />
                     <div>
                       <p className="text-sm font-bold text-white">Owner Mobile Dashboard</p>
-                      <p className="text-[11px] text-[#CBB7BE]">Revenue, net profit &amp; live KPIs</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Revenue, net profit &amp; live KPIs</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />
                 </Link>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#D8C7CE]">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] text-[#D1C2B7]">
                 <span className="inline-flex items-center gap-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
                   JWT RBAC Active
@@ -239,7 +239,7 @@ export default function HomePage() {
           <p className="text-xs font-bold uppercase tracking-[0.25em] text-[#9A7418] dark:text-[#C9A227]">
             End-to-End Hospitality Suite
           </p>
-          <h2 className="mt-1 font-serif text-3xl font-bold text-[#4A0B1E] dark:text-[#FFFDF9]">
+          <h2 className="mt-1 font-serif text-3xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
             Built for Seamless Table-to-Cashier Flow
           </h2>
         </div>
@@ -265,11 +265,11 @@ export default function HomePage() {
           ].map((card) => (
             <div
               key={card.title}
-              className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm dark:border-[#C9A227]/25 dark:bg-[#1B0A10]"
+              className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-5 shadow-sm dark:border-[#C9A227]/25 dark:bg-[#24160E]"
             >
-              <CheckCircle2 className="h-6 w-6 text-[#6B132E] dark:text-[#E8D28A] mb-3" />
-              <h3 className="font-serif text-lg font-bold text-[#4A0B1E] dark:text-[#FFFDF9]">{card.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-[#6E4F59] dark:text-[#D9C7CD]">{card.desc}</p>
+              <CheckCircle2 className="h-6 w-6 text-[#5C3620] dark:text-[#E8D28A] mb-3" />
+              <h3 className="font-serif text-lg font-bold text-[#3B2314] dark:text-[#FFFDF9]">{card.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-[#6A5245] dark:text-[#D7C8BD]">{card.desc}</p>
             </div>
           ))}
         </div>

@@ -16,7 +16,7 @@ async function main() {
       width: 512,
       margin: 2,
       color: {
-        dark: '#4A0B1E',
+        dark: '#3B2314',
         light: '#FFFDF9',
       },
       errorCorrectionLevel: 'H',

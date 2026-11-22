@@ -8,7 +8,7 @@ export async function GET() {
   const db = await ensureSupabaseHydrated();
   return NextResponse.json({
     ok: true,
-    brand: 'Velvet Cafe & Grill',
+    brand: 'Cafe Time',
     tablesCount: db.tables.length,
     ordersCount: db.orders.length,
     supabaseEnabled: isSupabaseConfigured(),

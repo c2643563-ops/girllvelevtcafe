@@ -1,7 +1,16 @@
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
-import { readDB } from '@/lib/db';
+import { ensureSupabaseHydrated } from '@/lib/db';
 import { AUTH_COOKIE_NAME, signStaffToken } from '@/lib/auth';
+
+const EMAIL_ALIASES: Record<string, string> = {
+  'owner@cafetime.pk': 'owner@velvetcafe.pk',
+  'cashier@cafetime.pk': 'cashier@velvetcafe.pk',
+  'kitchen@cafetime.pk': 'kitchen@velvetcafe.pk',
+  'owner@velvetcafe.pk': 'owner@cafetime.pk',
+  'cashier@velvetcafe.pk': 'cashier@cafetime.pk',
+  'kitchen@velvetcafe.pk': 'kitchen@cafetime.pk',
+};
 
 export async function POST(request: Request) {
   try {
@@ -13,8 +22,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
-    const db = readDB();
-    const user = db.staffUsers.find((u) => u.email.toLowerCase() === email && u.active);
+    const db = await ensureSupabaseHydrated();
+    const alias = EMAIL_ALIASES[email];
+    const user = db.staffUsers.find(
+      (u) => (u.email.toLowerCase() === email || (alias && u.email.toLowerCase() === alias)) && u.active
+    );
     if (!user) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }

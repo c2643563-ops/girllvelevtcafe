@@ -5,7 +5,7 @@ import type { StaffRole } from './types';
 export const AUTH_COOKIE_NAME = 'velvet_staff_token';
 
 function getSecretKey() {
-  const secret = process.env.JWT_SECRET || 'velvet-cafe-grill-production-jwt-secret-change-me-2026';
+  const secret = process.env.JWT_SECRET || 'cafe-time-production-jwt-secret-change-me-2026';
   return new TextEncoder().encode(secret);
 }
 
