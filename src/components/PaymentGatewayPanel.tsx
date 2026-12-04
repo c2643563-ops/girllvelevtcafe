@@ -105,7 +105,15 @@ export function PaymentGatewayPanel({ order, onPaymentComplete }: PaymentGateway
     }
   };
 
-  if (order.paymentStatus === 'PAID') {
+  const paidSoFar =
+    typeof order.paidAmount === 'number'
+      ? order.paidAmount
+      : order.paymentStatus === 'PAID'
+      ? order.total
+      : 0;
+  const remainingDue = Math.max(0, order.total - paidSoFar);
+
+  if (order.paymentStatus === 'PAID' && remainingDue <= 0) {
     return (
       <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-50 p-6 text-center shadow-sm">
         <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg">
@@ -137,10 +145,18 @@ export function PaymentGatewayPanel({ order, onPaymentComplete }: PaymentGateway
           <h2 className="mt-2 font-serif text-2xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
             Complete Payment for Table {order.tableNumber}
           </h2>
+          {paidSoFar > 0 && (
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-900">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Already Paid: {formatPKR(paidSoFar)} • Charging Remaining Balance Only
+            </p>
+          )}
         </div>
         <div className="text-right">
-          <p className="text-xs uppercase tracking-wider text-[#755C4E] dark:text-[#D7C8BD]">Payable Amount</p>
-          <p className="font-serif text-2xl font-bold text-[#5C3620] dark:text-[#E8D28A]">{formatPKR(order.total)}</p>
+          <p className="text-xs uppercase tracking-wider text-[#755C4E] dark:text-[#D7C8BD]">
+            {paidSoFar > 0 ? 'Remaining Payable' : 'Payable Amount'}
+          </p>
+          <p className="font-serif text-2xl font-bold text-[#5C3620] dark:text-[#E8D28A]">{formatPKR(remainingDue)}</p>
         </div>
       </div>
 
@@ -306,12 +322,12 @@ export function PaymentGatewayPanel({ order, onPaymentComplete }: PaymentGateway
             </p>
             <p className="text-xs text-[#664F42]">
               Click below to alert the Cashier that you are paying{' '}
-              <strong>{formatPKR(order.total)}</strong> in cash at the counter. As soon as the
+              <strong>{formatPKR(remainingDue)}</strong> in cash at the counter. As soon as the
               cashier receives your cash, your table turns green on the live POS!
             </p>
             {order.paymentStatus === 'PENDING_VERIFICATION' && (
               <div className="rounded-xl bg-amber-100 px-3 py-2 text-xs font-semibold text-amber-900">
-                Cash request sent to Cashier Counter! Please pay {formatPKR(order.total)} at the desk.
+                Cash request sent to Cashier Counter! Please pay {formatPKR(remainingDue)} at the desk.
               </div>
             )}
           </div>
@@ -333,13 +349,13 @@ export function PaymentGatewayPanel({ order, onPaymentComplete }: PaymentGateway
           ) : method === 'CASH' ? (
             <>
               <Banknote className="h-4 w-4 text-[#E8D28A]" />
-              <span>Notify Cashier — Pay Cash on Counter ({formatPKR(order.total)})</span>
+              <span>Notify Cashier — Pay Cash on Counter ({formatPKR(remainingDue)})</span>
             </>
           ) : (
             <>
               <Lock className="h-4 w-4 text-[#E8D28A]" />
               <span>
-                Pay {formatPKR(order.total)} via{' '}
+                Pay {formatPKR(remainingDue)} via{' '}
                 {method === 'EASYPAISA'
                   ? 'Easypaisa'
                   : method === 'JAZZCASH'

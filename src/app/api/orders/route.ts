@@ -74,9 +74,18 @@ export async function POST(request: Request) {
     const now = new Date().toISOString();
     const orderType: OrderType = body.orderType === 'TAKEAWAY' ? 'TAKEAWAY' : 'DINE_IN';
     const isCreditSale = Boolean(body.isCreditSale);
+    const orderId = `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const ticket1Id = `tkt-${orderId}-1`;
+
+    for (const oi of orderItems) {
+      oi.ticketId = ticket1Id;
+      oi.batchNumber = 1;
+      oi.itemStatus = 'PENDING';
+      oi.addedAt = now;
+    }
 
     const newOrder: Order = {
-      id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: orderId,
       orderNumber: generateOrderNumber(db),
       tableNumber,
       customerName: String(body.customerName || `Table ${tableNumber} Guest`).trim(),
@@ -88,11 +97,26 @@ export async function POST(request: Request) {
       discount,
       tax,
       total,
+      paidAmount: 0,
+      remainingBalance: isCreditSale ? total : total,
       paymentStatus: isCreditSale ? 'CREDIT' : 'UNPAID',
       paymentMethod: isCreditSale ? 'CREDIT' : null,
       paymentReference: isCreditSale ? `UDHAAR-${Date.now().toString().slice(-5)}` : null,
       notes: body.notes ? String(body.notes).trim() : undefined,
       paidAt: null,
+      isSettledClosed: false,
+      kitchenTickets: [
+        {
+          id: ticket1Id,
+          ticketNumber: 1,
+          isAdditional: false,
+          status: 'PENDING',
+          notes: body.notes ? String(body.notes).trim() : undefined,
+          createdAt: now,
+          updatedAt: now,
+        },
+      ],
+      modificationHistory: [],
       createdAt: now,
       updatedAt: now,
     };

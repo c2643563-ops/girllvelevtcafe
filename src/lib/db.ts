@@ -2,14 +2,22 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import { getSupabaseAdmin } from './supabase';
-import { createErpSeedData, ensurePayrollAccountsExist, postOrderSaleAccounting } from './erp';
+import {
+  createErpSeedData,
+  deductItemsIngredientsAndPostCOGS,
+  ensurePayrollAccountsExist,
+  postOrderSaleAccounting,
+} from './erp';
 import { createPayrollSeedData, getMonthKey, syncAllPayrollsForMonth } from './payroll';
 import type {
   CafeTable,
   ExpenseRecord,
   InventoryItem,
+  KitchenTicketBatch,
   MenuItem,
   Order,
+  OrderItem,
+  OrderItemStatus,
   OrderStatus,
   PaymentMethod,
   PaymentRecord,
@@ -863,10 +871,12 @@ export function generateOrderNumber(db: VelvetDatabase): string {
 
 export function deductPackagingInventory(
   db: VelvetDatabase,
-  order: Order
+  order: Order,
+  subsetItems?: OrderItem[]
 ): InventoryItem[] {
   const now = new Date().toISOString();
   const touched: InventoryItem[] = [];
+  const itemsToUse = subsetItems || order.items;
 
   const adjust = (name: string, amount: number) => {
     const item = db.inventory.find((i) => i.name.toLowerCase() === name.toLowerCase());
@@ -878,7 +888,7 @@ export function deductPackagingInventory(
   };
 
   let totalItems = 0;
-  for (const item of order.items) {
+  for (const item of itemsToUse) {
     totalItems += item.quantity;
     if (item.packagingType === 'burger') {
       adjust('Burger boxes', item.quantity);
@@ -895,39 +905,314 @@ export function deductPackagingInventory(
     }
   }
 
-  if (order.orderType === 'TAKEAWAY' && totalItems > 0) {
+  if (!subsetItems && order.orderType === 'TAKEAWAY' && totalItems > 0) {
     adjust('Takeaway bags', 1);
   }
 
   return touched;
 }
 
+export function ensureOrderTickets(order: Order): KitchenTicketBatch[] {
+  if (!order.kitchenTickets || order.kitchenTickets.length === 0) {
+    const t1: KitchenTicketBatch = {
+      id: `tkt-${order.id}-1`,
+      ticketNumber: 1,
+      isAdditional: false,
+      status: order.status,
+      notes: order.notes,
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    };
+    order.kitchenTickets = [t1];
+    for (const item of order.items) {
+      if (!item.ticketId) item.ticketId = t1.id;
+      if (!item.batchNumber) item.batchNumber = 1;
+      if (!item.itemStatus) {
+        item.itemStatus =
+          order.status === 'COMPLETED'
+            ? 'SERVED'
+            : order.status === 'READY'
+            ? 'READY'
+            : order.status === 'PREPARING'
+            ? 'PREPARING'
+            : order.status === 'CANCELLED'
+            ? 'CANCELLED'
+            : 'PENDING';
+      }
+      if (!item.addedAt) item.addedAt = order.createdAt;
+    }
+  }
+  return order.kitchenTickets;
+}
+
+function deriveOverallOrderStatus(order: Order): OrderStatus {
+  const tickets = ensureOrderTickets(order);
+  const active = tickets.filter((t) => t.status !== 'CANCELLED');
+  if (active.length === 0) return 'CANCELLED';
+  if (active.every((t) => t.status === 'COMPLETED')) return 'COMPLETED';
+  if (active.some((t) => t.status === 'PREPARING')) return 'PREPARING';
+  if (active.some((t) => t.status === 'PENDING')) return 'PENDING';
+  if (active.every((t) => t.status === 'READY' || t.status === 'COMPLETED')) return 'READY';
+  return 'PREPARING';
+}
+
+export function appendItemsToOrderInDB(params: {
+  orderId: string;
+  tableNumber: number;
+  items: { menuItemId: string; name?: string; price?: number; quantity: number; notes?: string }[];
+  notes?: string;
+  clientRequestId?: string;
+}):
+  | {
+      ok: true;
+      order: Order;
+      table: CafeTable | undefined;
+      newTicket: KitchenTicketBatch;
+      addedItems: OrderItem[];
+      addedAmount: number;
+      touchedInventory: InventoryItem[];
+      deduplicated?: boolean;
+    }
+  | { ok: false; status: number; error: string } {
+  const db = readDB();
+  const order = db.orders.find((o) => o.id === params.orderId);
+  if (!order) {
+    return { ok: false, status: 404, error: 'Order not found' };
+  }
+  if (order.tableNumber !== params.tableNumber) {
+    return {
+      ok: false,
+      status: 403,
+      error: `Security check failed: Order ${order.orderNumber} belongs to Table ${order.tableNumber}.`,
+    };
+  }
+  if (order.status === 'CANCELLED') {
+    return { ok: false, status: 400, error: 'Cannot add items to a cancelled order.' };
+  }
+  if (order.isSettledClosed) {
+    return {
+      ok: false,
+      status: 400,
+      error: 'This bill has been closed by the Cashier. Please ask Cashier to reopen or start a new order.',
+    };
+  }
+
+  // Prevent duplicate submission
+  if (
+    params.clientRequestId &&
+    (order.modificationHistory || []).some((m) => m.clientRequestId === params.clientRequestId)
+  ) {
+    const tickets = ensureOrderTickets(order);
+    return {
+      ok: true,
+      order,
+      table: db.tables.find((t) => t.tableNumber === order.tableNumber),
+      newTicket: tickets[tickets.length - 1],
+      addedItems: [],
+      addedAmount: 0,
+      touchedInventory: [],
+      deduplicated: true,
+    };
+  }
+
+  const now = new Date().toISOString();
+  const tickets = ensureOrderTickets(order);
+  const nextTicketNum = tickets.length + 1;
+  const newTicketId = `tkt-${order.id}-${nextTicketNum}-${Date.now().toString().slice(-4)}`;
+
+  const addedItems: OrderItem[] = [];
+  let addedAmount = 0;
+
+  for (const raw of params.items) {
+    const menuItem = db.menuItems.find((m) => m.id === raw.menuItemId);
+    const qty = Math.max(1, parseInt(String(raw.quantity || 1), 10));
+    const unitPrice = menuItem ? menuItem.price : Number(raw.price || 0);
+    const itemName = menuItem ? menuItem.name : String(raw.name || 'Menu Item');
+    if (unitPrice <= 0) continue;
+
+    addedAmount += unitPrice * qty;
+    addedItems.push({
+      id: `oi-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      menuItemId: menuItem?.id || String(raw.menuItemId || 'custom'),
+      name: itemName,
+      price: unitPrice,
+      quantity: qty,
+      notes: raw.notes ? String(raw.notes).trim() : undefined,
+      packagingType: menuItem?.packagingType || 'none',
+      ticketId: newTicketId,
+      batchNumber: nextTicketNum,
+      itemStatus: 'PENDING',
+      addedAt: now,
+    });
+  }
+
+  if (addedItems.length === 0) {
+    return { ok: false, status: 400, error: 'Please select at least one valid item to add.' };
+  }
+
+  const newTicket: KitchenTicketBatch = {
+    id: newTicketId,
+    ticketNumber: nextTicketNum,
+    isAdditional: true,
+    status: 'PENDING',
+    notes: params.notes ? String(params.notes).trim() : undefined,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  tickets.push(newTicket);
+  order.items.push(...addedItems);
+
+  // Recalculate totals & remaining balance without erasing prior payments
+  const previousPaid =
+    typeof order.paidAmount === 'number'
+      ? order.paidAmount
+      : order.paymentStatus === 'PAID'
+      ? order.total
+      : 0;
+
+  order.subtotal = (order.subtotal || 0) + addedAmount;
+  const discount = order.discount || 0;
+  order.total = Math.max(0, order.subtotal - discount + (order.tax || 0));
+  order.paidAmount = previousPaid;
+  order.remainingBalance = Math.max(0, order.total - previousPaid);
+
+  if (previousPaid > 0 && order.remainingBalance > 0) {
+    order.paymentStatus = 'PARTIAL';
+  }
+
+  if (params.notes) {
+    order.notes = order.notes
+      ? `${order.notes} | [Ticket #${nextTicketNum}]: ${params.notes.trim()}`
+      : `[Ticket #${nextTicketNum}]: ${params.notes.trim()}`;
+  }
+
+  order.modificationHistory = order.modificationHistory || [];
+  order.modificationHistory.push({
+    id: `mod-${Date.now()}`,
+    ticketNumber: nextTicketNum,
+    itemsCount: addedItems.reduce((s, i) => s + i.quantity, 0),
+    addedAmount,
+    notes: params.notes ? String(params.notes).trim() : undefined,
+    clientRequestId: params.clientRequestId,
+    createdAt: now,
+  });
+
+  // Preserve Ticket #1 status; overall status updates smoothly
+  order.status = deriveOverallOrderStatus(order);
+  order.updatedAt = now;
+
+  // Update table so Cashier sees active bill again if table had cleared earlier
+  const table = db.tables.find((t) => t.tableNumber === order.tableNumber);
+  if (table) {
+    table.activeOrderId = order.id;
+    table.status = order.remainingBalance > 0 ? 'BILL_PENDING' : 'OCCUPIED';
+    table.updatedAt = now;
+  }
+
+  // Deduct packaging + recipe ingredients/COGS ONLY for newly added items
+  const touchedInventory = deductPackagingInventory(db, order, addedItems);
+  deductItemsIngredientsAndPostCOGS(db, order, addedItems, `TKT-${nextTicketNum}`);
+
+  writeDB(db);
+  return {
+    ok: true,
+    order,
+    table,
+    newTicket,
+    addedItems,
+    addedAmount,
+    touchedInventory,
+  };
+}
+
 export function updateOrderStatusInDB(
   orderId: string,
-  status: OrderStatus
+  status: OrderStatus,
+  options?: {
+    ticketId?: string;
+    itemId?: string;
+    itemStatus?: OrderItemStatus;
+    isSettledClosed?: boolean;
+  }
 ): { order: Order; table: CafeTable | undefined } | null {
   const db = readDB();
   const order = db.orders.find((o) => o.id === orderId);
   if (!order) return null;
 
   const now = new Date().toISOString();
-  order.status = status;
-  order.updatedAt = now;
+  const tickets = ensureOrderTickets(order);
+
+  if (typeof options?.isSettledClosed === 'boolean') {
+    order.isSettledClosed = options.isSettledClosed;
+    order.updatedAt = now;
+  } else if (options?.itemId && options?.itemStatus) {
+    const targetItem = order.items.find((i) => i.id === options.itemId);
+    if (targetItem) {
+      targetItem.itemStatus = options.itemStatus;
+    }
+    order.updatedAt = now;
+  } else if (options?.ticketId) {
+    const ticket = tickets.find((t) => t.id === options.ticketId);
+    if (ticket) {
+      ticket.status = status;
+      ticket.updatedAt = now;
+      const mappedItemStatus: OrderItemStatus =
+        status === 'COMPLETED'
+          ? 'SERVED'
+          : status === 'READY'
+          ? 'READY'
+          : status === 'PREPARING'
+          ? 'PREPARING'
+          : status === 'CANCELLED'
+          ? 'CANCELLED'
+          : 'PENDING';
+      for (const item of order.items) {
+        if (item.ticketId === ticket.id) {
+          item.itemStatus = mappedItemStatus;
+        }
+      }
+    }
+    order.status = deriveOverallOrderStatus(order);
+    order.updatedAt = now;
+  } else {
+    order.status = status;
+    order.updatedAt = now;
+    for (const t of tickets) {
+      if (t.status !== 'CANCELLED') {
+        t.status = status;
+        t.updatedAt = now;
+      }
+    }
+    const mappedItemStatus: OrderItemStatus =
+      status === 'COMPLETED'
+        ? 'SERVED'
+        : status === 'READY'
+        ? 'READY'
+        : status === 'PREPARING'
+        ? 'PREPARING'
+        : status === 'CANCELLED'
+        ? 'CANCELLED'
+        : 'PENDING';
+    for (const item of order.items) {
+      if (item.itemStatus !== 'CANCELLED') item.itemStatus = mappedItemStatus;
+    }
+  }
 
   const table = db.tables.find((t) => t.tableNumber === order.tableNumber);
   if (table) {
-    if (status === 'CANCELLED') {
+    if (order.status === 'CANCELLED') {
       if (table.activeOrderId === order.id) {
         table.status = 'AVAILABLE';
         table.activeOrderId = null;
       }
-    } else if (order.paymentStatus === 'PAID') {
+    } else if (order.paymentStatus === 'PAID' && (order.remainingBalance ?? 0) <= 0) {
       // Paid orders leave the floor table blank/available for the next guest
       if (table.activeOrderId === order.id || table.status === 'PAID') {
         table.status = 'AVAILABLE';
         table.activeOrderId = null;
       }
-    } else if (status === 'READY' || status === 'COMPLETED') {
+    } else if (order.status === 'READY' || order.status === 'COMPLETED') {
       table.status = 'BILL_PENDING';
       table.activeOrderId = order.id;
     }
@@ -952,12 +1237,29 @@ export function completeOrderPaymentInDB(params: {
   const now = new Date().toISOString();
   const finalPayStatus: PaymentStatus = params.paymentStatus || 'PAID';
 
+  const priorPaid =
+    typeof order.paidAmount === 'number'
+      ? order.paidAmount
+      : order.paymentStatus === 'PAID'
+      ? order.total
+      : 0;
+  const chargeAmount = Math.max(0, order.total - priorPaid);
+
+  if (finalPayStatus === 'PAID') {
+    order.paidAmount = priorPaid + chargeAmount;
+    order.remainingBalance = 0;
+    order.paidAt = now;
+  } else if (finalPayStatus === 'CREDIT') {
+    order.paidAmount = priorPaid;
+    order.remainingBalance = chargeAmount;
+  } else {
+    order.paidAmount = priorPaid;
+    order.remainingBalance = chargeAmount;
+  }
+
   order.paymentStatus = finalPayStatus;
   order.paymentMethod = params.method;
   order.paymentReference = params.referenceId;
-  if (finalPayStatus === 'PAID') {
-    order.paidAt = now;
-  }
   order.updatedAt = now;
 
   const payment: PaymentRecord = {
@@ -966,7 +1268,7 @@ export function completeOrderPaymentInDB(params: {
     orderNumber: order.orderNumber,
     tableNumber: order.tableNumber,
     method: params.method,
-    amount: order.total,
+    amount: chargeAmount > 0 ? chargeAmount : order.total,
     referenceId: params.referenceId,
     accountOrPhone: params.accountOrPhone,
     status: finalPayStatus === 'PAID' ? 'COMPLETED' : 'PENDING',
@@ -993,9 +1295,16 @@ export function completeOrderPaymentInDB(params: {
     table.updatedAt = now;
   }
 
-  // Automatic Double-Entry Accounting detection on payment or credit settlement
-  if (finalPayStatus === 'PAID' || finalPayStatus === 'CREDIT') {
-    postOrderSaleAccounting(db, order, params.method, finalPayStatus === 'CREDIT');
+  // Automatic Double-Entry Accounting detection ONLY for the newly charged balance!
+  if ((finalPayStatus === 'PAID' || finalPayStatus === 'CREDIT') && chargeAmount > 0) {
+    postOrderSaleAccounting(
+      db,
+      order,
+      params.method,
+      finalPayStatus === 'CREDIT',
+      chargeAmount,
+      payment.id
+    );
   }
 
   writeDB(db);

@@ -41,7 +41,8 @@ export interface MenuItem {
 }
 
 export type OrderStatus = 'PENDING' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED';
-export type PaymentStatus = 'UNPAID' | 'PENDING_VERIFICATION' | 'PAID' | 'CREDIT';
+export type OrderItemStatus = 'PENDING' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
+export type PaymentStatus = 'UNPAID' | 'PENDING_VERIFICATION' | 'PARTIAL' | 'PAID' | 'CREDIT';
 export type PaymentMethod = 'CASH' | 'EASYPAISA' | 'JAZZCASH' | 'BANK_TRANSFER' | 'CREDIT';
 export type OrderType = 'DINE_IN' | 'TAKEAWAY';
 
@@ -53,6 +54,30 @@ export interface OrderItem {
   quantity: number;
   notes?: string;
   packagingType?: PackagingType;
+  ticketId?: string;
+  batchNumber?: number;
+  itemStatus?: OrderItemStatus;
+  addedAt?: string;
+}
+
+export interface KitchenTicketBatch {
+  id: string;
+  ticketNumber: number;
+  isAdditional: boolean;
+  status: OrderStatus;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OrderModificationRecord {
+  id: string;
+  ticketNumber: number;
+  itemsCount: number;
+  addedAmount: number;
+  notes?: string;
+  clientRequestId?: string;
+  createdAt: string;
 }
 
 export interface Order {
@@ -68,12 +93,17 @@ export interface Order {
   discount?: number;
   tax: number;
   total: number;
+  paidAmount?: number;
+  remainingBalance?: number;
   cogs?: number;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod | null;
   paymentReference: string | null;
   notes?: string;
   paidAt: string | null;
+  isSettledClosed?: boolean;
+  kitchenTickets?: KitchenTicketBatch[];
+  modificationHistory?: OrderModificationRecord[];
   createdAt: string;
   updatedAt: string;
 }

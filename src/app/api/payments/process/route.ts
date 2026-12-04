@@ -43,6 +43,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
 
+    const priorPaid =
+      typeof existing.paidAmount === 'number'
+        ? existing.paidAmount
+        : existing.paymentStatus === 'PAID'
+        ? existing.total
+        : 0;
+    const chargeAmount = Math.max(0, existing.total - priorPaid);
+    if (existing.paymentStatus === 'PAID' && chargeAmount <= 0) {
+      return NextResponse.json({ error: 'This order is already fully paid.' }, { status: 400 });
+    }
+
     // Validate mobile number for Easypaisa / JazzCash
     if ((method === 'EASYPAISA' || method === 'JAZZCASH') && (!accountOrPhone || accountOrPhone.length < 10)) {
       return NextResponse.json(
@@ -64,7 +75,7 @@ export async function POST(request: Request) {
     const salt = process.env.JAZZCASH_INTEGRITY_SALT || process.env.EASYPAISA_HASH_KEY || 'sandbox-salt';
     const signature = crypto
       .createHmac('sha256', salt)
-      .update(`${existing.orderNumber}|${existing.total}|${method}|${referenceId}`)
+      .update(`${existing.orderNumber}|${chargeAmount}|${method}|${referenceId}`)
       .digest('hex')
       .slice(0, 16)
       .toUpperCase();

@@ -141,8 +141,18 @@ export default function CashierPOSPage() {
       void loadData();
     };
 
+    const onItemsAdded = (payload: { message?: string; addedAmount?: number; order?: Order }) => {
+      playDing();
+      setToast(
+        payload.message ||
+          `+ Additional items added to Table ${payload.order?.tableNumber} (${payload.order?.orderNumber})`
+      );
+      void loadData();
+    };
+
     socket.on('order:created', onOrderCreated);
     socket.on('order:updated', onOrderUpdated);
+    socket.on('order:items-added', onItemsAdded);
     socket.on('payment:completed', onPaymentCompleted);
     socket.on('table:updated', onTableUpdated);
 
@@ -158,6 +168,7 @@ export default function CashierPOSPage() {
       Object.values(flashTimersRef.current).forEach((t) => clearTimeout(t));
       socket.off('order:created', onOrderCreated);
       socket.off('order:updated', onOrderUpdated);
+      socket.off('order:items-added', onItemsAdded);
       socket.off('payment:completed', onPaymentCompleted);
       socket.off('table:updated', onTableUpdated);
     };
@@ -192,6 +203,16 @@ export default function CashierPOSPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ status }),
     });
+    await loadData();
+  };
+
+  const toggleCloseBill = async (orderId: string, closeNow: boolean) => {
+    await fetch(`/api/orders/${orderId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isSettledClosed: closeNow }),
+    });
+    setToast(closeNow ? 'Bill closed — additional ordering disabled.' : 'Bill reopened for additional items.');
     await loadData();
   };
 
@@ -435,15 +456,24 @@ export default function CashierPOSPage() {
                   </div>
 
                   <p className="text-xs text-[#543F33] dark:text-[#EBE0D6]">
-                    {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                    {ord.items.map((i) => `${i.quantity}x ${i.name}${(i.batchNumber || 1) > 1 ? ` [Tkt #${i.batchNumber}]` : ''}`).join(', ')}
                   </p>
 
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <span className="text-sm font-bold text-[#5C3620] dark:text-[#E8D28A]">{formatPKR(ord.total)}</span>
+                    {(ord.paidAmount || 0) > 0 && (ord.remainingBalance ?? 0) > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-950">
+                        Paid: {formatPKR(ord.paidAmount || 0)} • Balance Due: {formatPKR(ord.remainingBalance ?? 0)}
+                      </span>
+                    )}
                     {ord.paymentStatus === 'PAID' ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Payment Complete ({formatPaymentMethod(ord.paymentMethod)})
+                      </span>
+                    ) : ord.paymentStatus === 'PARTIAL' ? (
+                      <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        Partial Paid — Balance Due ({formatPKR(ord.remainingBalance ?? ord.total)})
                       </span>
                     ) : ord.paymentStatus === 'CREDIT' ? (
                       <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
@@ -473,6 +503,15 @@ export default function CashierPOSPage() {
                       className="rounded-xl border border-[#D8CCBA] bg-[#FAF6F0] px-3 py-1.5 text-xs font-bold text-[#3B2314] hover:border-[#5C3620]"
                     >
                       Mark Completed
+                    </button>
+                  )}
+
+                  {ord.paymentStatus === 'PAID' && (
+                    <button
+                      onClick={() => toggleCloseBill(ord.id, !ord.isSettledClosed)}
+                      className="rounded-xl border border-[#D8CCBA] bg-white px-2.5 py-1.5 text-[11px] font-bold text-[#3B2314] hover:border-[#5C3620]"
+                    >
+                      {ord.isSettledClosed ? 'Reopen for Additions' : 'Close Bill'}
                     </button>
                   )}
 

@@ -79,6 +79,12 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
               <span>Subtotal</span>
               <span>{formatPKR(order.subtotal)}</span>
             </div>
+            {(order.discount || 0) > 0 && (
+              <div className="flex justify-between">
+                <span>Discount</span>
+                <span>-{formatPKR(order.discount || 0)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span>GST / Tax</span>
               <span>{formatPKR(order.tax)}</span>
@@ -87,6 +93,18 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
               <span>GRAND TOTAL</span>
               <span>{formatPKR(order.total)}</span>
             </div>
+            {(order.paidAmount || 0) > 0 && (order.remainingBalance ?? 0) > 0 && (
+              <>
+                <div className="flex justify-between">
+                  <span>Previously Paid</span>
+                  <span>-{formatPKR(order.paidAmount || 0)}</span>
+                </div>
+                <div className="flex justify-between font-bold">
+                  <span>BALANCE DUE</span>
+                  <span>{formatPKR(order.remainingBalance ?? 0)}</span>
+                </div>
+              </>
+            )}
           </div>
 
           <div className="text-center space-y-1 text-[11px]">

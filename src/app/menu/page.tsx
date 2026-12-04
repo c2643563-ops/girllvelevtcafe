@@ -16,7 +16,7 @@ import {
   X,
   ArrowRight,
 } from 'lucide-react';
-import type { MenuItem, OrderType } from '@/lib/types';
+import type { MenuItem, Order, OrderType } from '@/lib/types';
 import { formatPKR } from '@/lib/format';
 
 interface CartEntry {
@@ -30,7 +30,9 @@ function MenuContent() {
   const router = useRouter();
 
   const initialTable = Math.min(15, Math.max(1, parseInt(searchParams.get('table') || '1', 10) || 1));
+  const activeOrderId = searchParams.get('orderId') || '';
   const [tableNumber, setTableNumber] = useState<number>(initialTable);
+  const [existingOrder, setExistingOrder] = useState<Order | null>(null);
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>('All');
@@ -51,6 +53,24 @@ function MenuContent() {
       setTableNumber(t);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!activeOrderId) {
+      setExistingOrder(null);
+      return;
+    }
+    fetch(`/api/orders/${activeOrderId}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.order && d.order.status !== 'CANCELLED' && !d.order.isSettledClosed) {
+          setExistingOrder(d.order);
+          setTableNumber(d.order.tableNumber);
+        } else {
+          setExistingOrder(null);
+        }
+      })
+      .catch(() => setExistingOrder(null));
+  }, [activeOrderId]);
 
   useEffect(() => {
     fetch('/api/menu')
@@ -99,6 +119,12 @@ function MenuContent() {
     );
   };
 
+  const updateItemNotes = (itemId: string, notes: string) => {
+    setCart((prev) =>
+      prev.map((c) => (c.item.id === itemId ? { ...c, notes } : c))
+    );
+  };
+
   const getQty = (itemId: string) => cart.find((c) => c.item.id === itemId)?.quantity || 0;
 
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
@@ -111,6 +137,35 @@ function MenuContent() {
     setSubmitting(true);
 
     try {
+      if (existingOrder) {
+        const res = await fetch(`/api/orders/${existingOrder.id}/items`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            tableNumber: existingOrder.tableNumber,
+            notes: orderNotes.trim() || undefined,
+            clientRequestId: `add-${existingOrder.id}-${Date.now()}`,
+            items: cart.map((c) => ({
+              menuItemId: c.item.id,
+              name: c.item.name,
+              price: c.item.price,
+              quantity: c.quantity,
+              notes: c.notes.trim() || undefined,
+            })),
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error || 'Could not add items to existing order');
+          setSubmitting(false);
+          return;
+        }
+        setCart([]);
+        setCartOpen(false);
+        router.push(`/order/${existingOrder.id}`);
+        return;
+      }
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -125,7 +180,7 @@ function MenuContent() {
             name: c.item.name,
             price: c.item.price,
             quantity: c.quantity,
-            notes: c.notes || undefined,
+            notes: c.notes.trim() || undefined,
           })),
         }),
       });
@@ -169,8 +224,9 @@ function MenuContent() {
             </label>
             <select
               value={tableNumber}
+              disabled={Boolean(existingOrder)}
               onChange={(e) => setTableNumber(Number(e.target.value))}
-              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-3 py-2 text-xs font-bold text-[#3B2314] focus:outline-none dark:bg-[#2B1B12] dark:text-[#E8D28A]"
+              className="rounded-xl border border-[#C9A227]/60 bg-[#FAF6F0] px-3 py-2 text-xs font-bold text-[#3B2314] focus:outline-none disabled:opacity-75 dark:bg-[#2B1B12] dark:text-[#E8D28A]"
             >
               {Array.from({ length: 15 }, (_, idx) => idx + 1).map((t) => (
                 <option key={t} value={t}>
@@ -191,6 +247,29 @@ function MenuContent() {
           </div>
         </div>
       </header>
+
+      {/* Active Order Addition Banner */}
+      {existingOrder && (
+        <div className="border-b border-[#C9A227]/50 bg-[#24160E] px-4 py-3 text-[#FAF6F0]">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
+            <div className="text-xs">
+              <span className="mr-2 rounded-full bg-[#C9A227] px-2.5 py-0.5 text-[10px] font-bold text-[#24140B]">
+                ADDING TO ACTIVE ORDER
+              </span>
+              <strong className="text-[#E8D28A]">
+                {existingOrder.orderNumber} (Table {existingOrder.tableNumber})
+              </strong>{' '}
+              • Current Bill: <strong>{formatPKR(existingOrder.total)}</strong> • New items will merge into the same bill.
+            </div>
+            <Link
+              href={`/order/${existingOrder.id}`}
+              className="rounded-lg border border-[#C9A227]/50 px-3 py-1 text-xs font-bold text-[#E8D28A] hover:bg-white/10"
+            >
+              Back to Order Tracker →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Elegant Table Banner */}
       <div className="bg-gradient-to-r from-[#3B2314] via-[#5C3620] to-[#3B2314] px-4 py-6 text-[#FFFDF9]">
@@ -350,11 +429,11 @@ function MenuContent() {
               </p>
               <p className="font-serif text-lg font-bold">{formatPKR(cartTotal)}</p>
             </div>
-            <button
+              <button
               onClick={() => setCartOpen(true)}
               className="inline-flex items-center gap-2 rounded-xl bg-[#C9A227] px-5 py-2.5 text-sm font-bold text-[#24140B] shadow hover:bg-[#E8D28A] transition"
             >
-              View Cart &amp; Order
+              {existingOrder ? 'Review Additional Items' : 'View Cart & Order'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
@@ -367,8 +446,14 @@ function MenuContent() {
           <div className="flex h-full w-full max-w-md flex-col bg-[#FFFDF9] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
             <div className="flex items-center justify-between border-b border-[#E5DAC8] bg-[#3B2314] px-5 py-4 text-[#FFFDF9] dark:border-[#C9A227]/30">
               <div>
-                <h3 className="font-serif text-xl font-bold">Your Cafe Time Order</h3>
-                <p className="text-xs text-[#E8D28A]">Table {tableNumber} • Cafe Time</p>
+                <h3 className="font-serif text-xl font-bold">
+                  {existingOrder
+                    ? `Add to Order ${existingOrder.orderNumber}`
+                    : 'Your Cafe Time Order'}
+                </h3>
+                <p className="text-xs text-[#E8D28A]">
+                  Table {tableNumber} • {existingOrder ? 'Additional Kitchen Ticket' : 'Cafe Time'}
+                </p>
               </div>
               <button
                 onClick={() => setCartOpen(false)}
@@ -390,35 +475,45 @@ function MenuContent() {
                       {cart.map((entry) => (
                         <div
                           key={entry.item.id}
-                          className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] p-3"
+                          className="rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] p-3 space-y-2"
                         >
-                          <div className="pr-3">
-                            <p className="text-sm font-bold text-[#3B2314]">{entry.item.name}</p>
-                            <p className="text-xs text-[#6E5648]">
-                              {formatPKR(entry.item.price)} each
-                            </p>
+                          <div className="flex items-center justify-between">
+                            <div className="pr-3">
+                              <p className="text-sm font-bold text-[#3B2314]">{entry.item.name}</p>
+                              <p className="text-xs text-[#6E5648]">
+                                {formatPKR(entry.item.price)} each
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => updateQty(entry.item.id, -1)}
+                                className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#3B2314]"
+                              >
+                                -
+                              </button>
+                              <span className="w-5 text-center text-xs font-bold">{entry.quantity}</span>
+                              <button
+                                type="button"
+                                onClick={() => updateQty(entry.item.id, 1)}
+                                className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
+                              >
+                                +
+                              </button>
+                            </div>
                           </div>
-                          <div className="flex items-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() => updateQty(entry.item.id, -1)}
-                              className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#3B2314]"
-                            >
-                              -
-                            </button>
-                            <span className="w-5 text-center text-xs font-bold">{entry.quantity}</span>
-                            <button
-                              type="button"
-                              onClick={() => updateQty(entry.item.id, 1)}
-                              className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
-                            >
-                              +
-                            </button>
-                          </div>
+                          <input
+                            type="text"
+                            value={entry.notes}
+                            onChange={(e) => updateItemNotes(entry.item.id, e.target.value)}
+                            placeholder="Cooking preference (e.g. spicy, no mayo)..."
+                            className="w-full rounded-lg border border-[#D8CCBA] bg-white px-2.5 py-1.5 text-[11px] text-[#24140B] focus:outline-none"
+                          />
                         </div>
                       ))}
                     </div>
 
+                    {!existingOrder && (
                     <div className="space-y-3 border-t border-[#E6DAC8] pt-4">
                       <div className="grid grid-cols-2 gap-2">
                         <button
@@ -470,19 +565,20 @@ function MenuContent() {
                           className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
                         />
                       </div>
+                    </div>
+                    )}
 
-                      <div>
-                        <label className="mb-1 block text-xs font-semibold text-[#5C4538] dark:text-[#E8D28A]">
-                          Kitchen Special Instructions
-                        </label>
-                        <textarea
-                          rows={2}
-                          value={orderNotes}
-                          onChange={(e) => setOrderNotes(e.target.value)}
-                          placeholder="e.g., Medium-well steak, extra garlic sauce..."
-                          className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
-                        />
-                      </div>
+                    <div className="border-t border-[#E6DAC8] pt-3">
+                      <label className="mb-1 block text-xs font-semibold text-[#5C4538] dark:text-[#E8D28A]">
+                        Kitchen Special Instructions
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={orderNotes}
+                        onChange={(e) => setOrderNotes(e.target.value)}
+                        placeholder="e.g., Medium-well steak, extra garlic sauce..."
+                        className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm text-[#24140B] focus:border-[#5C3620] focus:outline-none dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
+                      />
                     </div>
                   </>
                 )}
@@ -496,19 +592,44 @@ function MenuContent() {
 
               {cart.length > 0 && (
                 <div className="border-t border-[#E5DAC8] bg-[#FAF6F0] p-5 space-y-3 dark:border-[#C9A227]/25 dark:bg-[#1A100A]">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[#664F42] dark:text-[#D7C8BD]">Order Total</span>
-                    <span className="font-serif text-2xl font-bold text-[#5C3620] dark:text-[#E8D28A]">
-                      {formatPKR(cartTotal)}
-                    </span>
-                  </div>
+                  {existingOrder ? (
+                    <div className="space-y-1 text-xs">
+                      <div className="flex justify-between text-[#664F42] dark:text-[#D7C8BD]">
+                        <span>Existing Order ({existingOrder.orderNumber})</span>
+                        <span>{formatPKR(existingOrder.total)}</span>
+                      </div>
+                      <div className="flex justify-between text-[#5C3620] font-semibold dark:text-[#E8D28A]">
+                        <span>Additional Items</span>
+                        <span>+{formatPKR(cartTotal)}</span>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-[#D8CCBA] pt-1.5">
+                        <span className="text-sm font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+                          Updated Grand Total
+                        </span>
+                        <span className="font-serif text-xl font-bold text-[#5C3620] dark:text-[#E8D28A]">
+                          {formatPKR(existingOrder.total + cartTotal)}
+                        </span>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-semibold text-[#664F42] dark:text-[#D7C8BD]">Order Total</span>
+                      <span className="font-serif text-2xl font-bold text-[#5C3620] dark:text-[#E8D28A]">
+                        {formatPKR(cartTotal)}
+                      </span>
+                    </div>
+                  )}
                   <button
                     type="submit"
                     disabled={submitting}
                     className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#5C3620] py-3.5 text-sm font-bold text-[#FFFDF9] shadow-lg hover:bg-[#3B2314] disabled:opacity-60 transition"
                   >
                     <ChefHat className="h-4 w-4 text-[#E8D28A]" />
-                    {submitting ? 'Sending to Kitchen...' : 'Place Order & Proceed to Payment'}
+                    {submitting
+                      ? 'Sending to Kitchen...'
+                      : existingOrder
+                      ? 'Add to Existing Order'
+                      : 'Place Order & Proceed to Payment'}
                   </button>
                 </div>
               )}

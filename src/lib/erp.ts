@@ -15,6 +15,7 @@ import type {
   PurchaseOrderLine,
   PurchaseOrderRecord,
   PurchasePaymentMode,
+  OrderItem,
   RawMaterialItem,
   StockLocation,
   StockTransferRecord,
@@ -203,16 +204,21 @@ export function computeRecipeCost(
   };
 }
 
-export function deductOrderIngredientsAndPostCOGS(db: VelvetDatabase, order: Order): number {
+export function deductItemsIngredientsAndPostCOGS(
+  db: VelvetDatabase,
+  order: Order,
+  itemsSubset: OrderItem[],
+  batchLabel?: string
+): number {
   if (!db.rawMaterials || !db.recipes) return 0;
-  let totalCogs = 0;
+  let batchCogs = 0;
   const now = new Date().toISOString();
 
-  for (const item of order.items) {
+  for (const item of itemsSubset) {
     const recipe = db.recipes.find((r) => r.menuItemId === item.menuItemId);
     const menuItem = db.menuItems.find((m) => m.id === item.menuItemId);
     const costInfo = computeRecipeCost(recipe, db.rawMaterials, menuItem);
-    totalCogs += costInfo.totalCost * item.quantity;
+    batchCogs += costInfo.totalCost * item.quantity;
 
     if (recipe) {
       for (const line of recipe.ingredients) {
@@ -232,39 +238,51 @@ export function deductOrderIngredientsAndPostCOGS(db: VelvetDatabase, order: Ord
     }
   }
 
-  order.cogs = Math.round(totalCogs);
-  if (order.cogs > 0) {
+  const roundedBatchCogs = Math.round(batchCogs);
+  order.cogs = Math.round((order.cogs || 0) + roundedBatchCogs);
+  if (roundedBatchCogs > 0) {
     postJournalEntry(db, {
       eventType: 'COGS_DEDUCTION',
-      description: `COGS & recipe inventory deduction for ${order.orderNumber}`,
-      referenceId: order.id,
+      description: `COGS & recipe inventory deduction for ${order.orderNumber}${batchLabel ? ` (${batchLabel})` : ''}`,
+      referenceId: batchLabel ? `${order.id}-${batchLabel}` : order.id,
       lines: [
-        { accountCode: ACCOUNT_CODES.COGS, debit: order.cogs },
-        { accountCode: ACCOUNT_CODES.INVENTORY, credit: order.cogs },
+        { accountCode: ACCOUNT_CODES.COGS, debit: roundedBatchCogs },
+        { accountCode: ACCOUNT_CODES.INVENTORY, credit: roundedBatchCogs },
       ],
     });
   }
 
-  return order.cogs;
+  return roundedBatchCogs;
+}
+
+export function deductOrderIngredientsAndPostCOGS(db: VelvetDatabase, order: Order): number {
+  order.cogs = 0;
+  return deductItemsIngredientsAndPostCOGS(db, order, order.items);
 }
 
 export function postOrderSaleAccounting(
   db: VelvetDatabase,
   order: Order,
   method: PaymentMethod,
-  isCreditSale = false
+  isCreditSale = false,
+  overrideNetAmount?: number,
+  paymentReferenceKey?: string
 ) {
-  // Prevent duplicate revenue entry for same order
+  const refKey = paymentReferenceKey || order.id;
+  // Prevent duplicate revenue entry for the same payment/order event
   const alreadyPosted = (db.journalEntries || []).some(
     (je) =>
-      je.referenceId === order.id &&
+      je.referenceId === refKey &&
       (je.eventType === 'ORDER_SALE' || je.eventType === 'CREDIT_SALE' || je.eventType === 'PAYMENT_COLLECTED')
   );
   if (alreadyPosted) return;
 
-  const gross = Math.round(order.subtotal || order.total);
-  const discount = Math.round(order.discount || 0);
-  const net = Math.round(order.total);
+  const isIncremental = typeof overrideNetAmount === 'number' && overrideNetAmount > 0 && overrideNetAmount !== order.total;
+  const net = Math.round(typeof overrideNetAmount === 'number' ? overrideNetAmount : order.total);
+  const discount = isIncremental ? 0 : Math.round(order.discount || 0);
+  const gross = isIncremental ? net : Math.round(order.subtotal || net + discount);
+
+  if (net <= 0) return;
 
   if (isCreditSale || method === 'CREDIT') {
     const lines: { accountCode: string; debit?: number; credit?: number }[] = [
@@ -276,7 +294,7 @@ export function postOrderSaleAccounting(
     postJournalEntry(db, {
       eventType: 'CREDIT_SALE',
       description: `Credit Sale (Udhaar) ${order.orderNumber} — ${order.customerName}`,
-      referenceId: order.id,
+      referenceId: refKey,
       lines,
     });
 
@@ -305,8 +323,8 @@ export function postOrderSaleAccounting(
 
     postJournalEntry(db, {
       eventType: 'ORDER_SALE',
-      description: `Order ${order.orderNumber} paid via ${method.replace('_', ' ')}`,
-      referenceId: order.id,
+      description: `Order ${order.orderNumber} paid via ${method.replace('_', ' ')}${isIncremental ? ' (Additional Items)' : ''}`,
+      referenceId: refKey,
       lines,
     });
   }

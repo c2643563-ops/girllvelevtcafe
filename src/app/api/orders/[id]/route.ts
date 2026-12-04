@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ensureSupabaseHydrated, syncOrderToSupabase, updateOrderStatusInDB } from '@/lib/db';
 import { emitRealtimeEvent } from '@/lib/socket-server';
-import type { OrderStatus } from '@/lib/types';
+import type { OrderItemStatus, OrderStatus } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,15 +23,25 @@ export async function PATCH(
 ) {
   try {
     const body = await request.json();
-    const status = body.status as OrderStatus;
+    const status = (body.status || 'PENDING') as OrderStatus;
     const allowed: OrderStatus[] = ['PENDING', 'PREPARING', 'READY', 'COMPLETED', 'CANCELLED'];
+    const allowedItem: OrderItemStatus[] = ['PENDING', 'PREPARING', 'READY', 'SERVED', 'CANCELLED'];
 
-    if (!allowed.includes(status)) {
+    if (body.status && !allowed.includes(status)) {
       return NextResponse.json({ error: 'Invalid order status' }, { status: 400 });
+    }
+    if (body.itemStatus && !allowedItem.includes(body.itemStatus)) {
+      return NextResponse.json({ error: 'Invalid item status' }, { status: 400 });
     }
 
     await ensureSupabaseHydrated();
-    const result = updateOrderStatusInDB(context.params.id, status);
+    const result = updateOrderStatusInDB(context.params.id, status, {
+      ticketId: body.ticketId ? String(body.ticketId) : undefined,
+      itemId: body.itemId ? String(body.itemId) : undefined,
+      itemStatus: body.itemStatus ? (body.itemStatus as OrderItemStatus) : undefined,
+      isSettledClosed:
+        typeof body.isSettledClosed === 'boolean' ? body.isSettledClosed : undefined,
+    });
     if (!result) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
