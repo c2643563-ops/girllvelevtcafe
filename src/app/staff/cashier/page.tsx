@@ -445,6 +445,10 @@ export default function CashierPOSPage() {
                         <CheckCircle2 className="h-3.5 w-3.5" />
                         Payment Complete ({formatPaymentMethod(ord.paymentMethod)})
                       </span>
+                    ) : ord.paymentStatus === 'CREDIT' ? (
+                      <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[11px] font-bold text-white">
+                        Credit Sale (Udhaar — Added to A/R)
+                      </span>
                     ) : ord.paymentStatus === 'PENDING_VERIFICATION' ? (
                       <span className="rounded-full bg-amber-500 px-2.5 py-0.5 text-[11px] font-bold text-white">
                         Customer Paying Cash at Counter — Verify!
@@ -493,6 +497,14 @@ export default function CashierPOSPage() {
                       >
                         JazzCash ✓
                       </button>
+                      {ord.paymentStatus !== 'CREDIT' && (
+                        <button
+                          onClick={() => markPaid(ord.id, 'CREDIT')}
+                          className="rounded-xl border border-amber-500 bg-white px-2.5 py-1.5 text-[11px] font-bold text-amber-800 hover:bg-amber-50"
+                        >
+                          Credit (Udhaar)
+                        </button>
+                      )}
                     </>
                   )}
 

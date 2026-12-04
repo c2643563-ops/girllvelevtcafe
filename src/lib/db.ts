@@ -2,6 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import { getSupabaseAdmin } from './supabase';
+import { createErpSeedData, postOrderSaleAccounting } from './erp';
 import type {
   CafeTable,
   ExpenseRecord,
@@ -316,6 +317,7 @@ function createSeedDatabase(): VelvetDatabase {
       title: 'Fresh Charcoal & Grill Fuel',
       category: 'Kitchen Supplies',
       amount: 4500,
+      paymentAccount: 'CASH',
       notes: 'Daily BBQ charcoal restock',
       recordedBy: 'Aayan Malik (Owner)',
       createdAt: now,
@@ -325,11 +327,14 @@ function createSeedDatabase(): VelvetDatabase {
       title: 'Fresh Dairy & Artisan Brioche Buns',
       category: 'Ingredients',
       amount: 8200,
+      paymentAccount: 'CASH',
       notes: 'Morning bakery & dairy delivery',
       recordedBy: 'Aayan Malik (Owner)',
       createdAt: now,
     },
   ];
+
+  const erpSeed = createErpSeedData(menuItems, inventory, expenses);
 
   return {
     staffUsers,
@@ -339,7 +344,32 @@ function createSeedDatabase(): VelvetDatabase {
     payments: [],
     inventory,
     expenses,
+    ...erpSeed,
   };
+}
+
+function hydrateMissingErpFields(parsed: VelvetDatabase): boolean {
+  if (Array.isArray(parsed.rawMaterials) && Array.isArray(parsed.accounts) && Array.isArray(parsed.recipes)) {
+    return false;
+  }
+  const erpSeed = createErpSeedData(
+    parsed.menuItems || [],
+    parsed.inventory || [],
+    parsed.expenses || []
+  );
+  parsed.rawMaterials = parsed.rawMaterials || erpSeed.rawMaterials;
+  parsed.recipes = parsed.recipes || erpSeed.recipes;
+  parsed.suppliers = parsed.suppliers || erpSeed.suppliers;
+  parsed.purchases = parsed.purchases || erpSeed.purchases;
+  parsed.supplierPayments = parsed.supplierPayments || erpSeed.supplierPayments;
+  parsed.stockTransfers = parsed.stockTransfers || erpSeed.stockTransfers;
+  parsed.wastageRecords = parsed.wastageRecords || erpSeed.wastageRecords;
+  parsed.customerCredits = parsed.customerCredits || erpSeed.customerCredits;
+  parsed.accounts = parsed.accounts || erpSeed.accounts;
+  parsed.journalEntries = parsed.journalEntries || erpSeed.journalEntries;
+  parsed.eodReports = parsed.eodReports || erpSeed.eodReports;
+  if (typeof parsed.openingCashFloat !== 'number') parsed.openingCashFloat = erpSeed.openingCashFloat;
+  return true;
 }
 
 export function readDB(): VelvetDatabase {
@@ -358,18 +388,18 @@ export function readDB(): VelvetDatabase {
   try {
     const raw = fs.readFileSync(DB_FILE, 'utf8');
     const parsed = JSON.parse(raw) as VelvetDatabase;
+    let changed = hydrateMissingErpFields(parsed);
     // Ensure menu items always have their imageUrl even on existing DB files
     if (Array.isArray(parsed.menuItems)) {
-      let changed = false;
       for (const item of parsed.menuItems) {
         if (!item.imageUrl && item.id.startsWith('menu-')) {
           item.imageUrl = `/menu/${item.id}.jpg`;
           changed = true;
         }
       }
-      if (changed) {
-        fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf8');
-      }
+    }
+    if (changed) {
+      fs.writeFileSync(DB_FILE, JSON.stringify(parsed, null, 2), 'utf8');
     }
     global.__velvetDBCache = parsed;
     return parsed;
@@ -900,8 +930,8 @@ export function completeOrderPaymentInDB(params: {
   const table = db.tables.find((t) => t.tableNumber === order.tableNumber);
   if (table) {
     table.lastPaymentMethod = params.method;
-    if (finalPayStatus === 'PAID') {
-      // Once paid, reset the floor table to blank/AVAILABLE so new orders stand out clearly
+    if (finalPayStatus === 'PAID' || finalPayStatus === 'CREDIT') {
+      // Once paid (or marked as approved Credit Udhaar), reset the floor table to blank/AVAILABLE
       table.status = 'AVAILABLE';
       table.activeOrderId = null;
       table.lastPaidAt = now;
@@ -910,6 +940,11 @@ export function completeOrderPaymentInDB(params: {
       table.status = 'BILL_PENDING';
     }
     table.updatedAt = now;
+  }
+
+  // Automatic Double-Entry Accounting detection on payment or credit settlement
+  if (finalPayStatus === 'PAID' || finalPayStatus === 'CREDIT') {
+    postOrderSaleAccounting(db, order, params.method, finalPayStatus === 'CREDIT');
   }
 
   writeDB(db);

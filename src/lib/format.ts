@@ -14,6 +14,8 @@ export function formatPaymentMethod(method: PaymentMethod | null | undefined): s
       return 'Bank / Raast';
     case 'CASH':
       return 'Cash on Counter';
+    case 'CREDIT':
+      return 'Customer Credit (Udhaar)';
     default:
       return 'Pending';
   }

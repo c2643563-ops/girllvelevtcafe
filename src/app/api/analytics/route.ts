@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { ensureSupabaseHydrated } from '@/lib/db';
+import { buildFinancialStatements } from '@/lib/erp';
 import { isSupabaseConfigured } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
@@ -15,18 +16,21 @@ export async function GET() {
     .reduce((sum, o) => sum + o.total, 0);
 
   const totalExpenses = db.expenses.reduce((sum, e) => sum + e.amount, 0);
-  const netProfit = totalRevenue - totalExpenses;
+  const statements = buildFinancialStatements(db);
 
   const paymentBreakdown = {
     CASH: 0,
     EASYPAISA: 0,
     JAZZCASH: 0,
     BANK_TRANSFER: 0,
+    CREDIT: 0,
   };
 
-  for (const ord of paidOrders) {
-    if (ord.paymentMethod && ord.paymentMethod in paymentBreakdown) {
+  for (const ord of validOrders) {
+    if (ord.paymentStatus === 'PAID' && ord.paymentMethod && ord.paymentMethod in paymentBreakdown) {
       paymentBreakdown[ord.paymentMethod] += ord.total;
+    } else if (ord.paymentStatus === 'CREDIT') {
+      paymentBreakdown.CREDIT += ord.total;
     }
   }
 
@@ -45,6 +49,9 @@ export async function GET() {
     .slice(0, 5);
 
   const lowStockItems = db.inventory.filter((i) => i.quantity <= i.minThreshold);
+  const lowMaterialsCount = db.rawMaterials.filter(
+    (m) => m.centralKitchenQty + m.mainKitchenQty + m.outletQty <= m.minThreshold
+  ).length;
   const occupiedTables = db.tables.filter((t) => t.status !== 'AVAILABLE').length;
 
   return NextResponse.json({
@@ -55,10 +62,16 @@ export async function GET() {
     occupiedTables,
     totalTables: db.tables.length,
     totalExpenses,
-    netProfit,
+    cogs: statements.profitAndLoss.cogs,
+    grossProfit: statements.profitAndLoss.grossProfit,
+    netProfit: statements.profitAndLoss.netProfit,
+    accountsReceivable: statements.balanceSheet.assets.accountsReceivable,
+    accountsPayable: statements.balanceSheet.liabilities.accountsPayable,
+    wastageTotal: statements.profitAndLoss.wastageExpense,
     paymentBreakdown,
     topDishes,
     lowStockItems,
+    lowMaterialsCount,
     supabaseEnabled: isSupabaseConfigured(),
     recentPayments: db.payments.slice(0, 8),
   });

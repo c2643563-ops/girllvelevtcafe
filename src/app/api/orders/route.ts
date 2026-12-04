@@ -7,6 +7,7 @@ import {
   syncOrderToSupabase,
   writeDB,
 } from '@/lib/db';
+import { deductOrderIngredientsAndPostCOGS, postOrderSaleAccounting } from '@/lib/erp';
 import { emitRealtimeEvent } from '@/lib/socket-server';
 import type { Order, OrderItem, OrderType } from '@/lib/types';
 
@@ -67,10 +68,12 @@ export async function POST(request: Request) {
       });
     }
 
+    const discount = Math.max(0, Math.min(subtotal, Number(body.discount || 0)));
     const tax = 0; // Prices inclusive or 0% service tax for clean PKR totals
-    const total = subtotal + tax;
+    const total = Math.max(0, subtotal - discount + tax);
     const now = new Date().toISOString();
     const orderType: OrderType = body.orderType === 'TAKEAWAY' ? 'TAKEAWAY' : 'DINE_IN';
+    const isCreditSale = Boolean(body.isCreditSale);
 
     const newOrder: Order = {
       id: `ord-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
@@ -82,11 +85,12 @@ export async function POST(request: Request) {
       status: 'PENDING',
       items: orderItems,
       subtotal,
+      discount,
       tax,
       total,
-      paymentStatus: 'UNPAID',
-      paymentMethod: null,
-      paymentReference: null,
+      paymentStatus: isCreditSale ? 'CREDIT' : 'UNPAID',
+      paymentMethod: isCreditSale ? 'CREDIT' : null,
+      paymentReference: isCreditSale ? `UDHAAR-${Date.now().toString().slice(-5)}` : null,
       notes: body.notes ? String(body.notes).trim() : undefined,
       paidAt: null,
       createdAt: now,
@@ -96,14 +100,18 @@ export async function POST(request: Request) {
     db.orders.unshift(newOrder);
 
     const table = db.tables.find((t) => t.tableNumber === tableNumber);
-    if (table) {
+    if (table && !isCreditSale) {
       table.status = 'OCCUPIED';
       table.activeOrderId = newOrder.id;
       table.updatedAt = now;
     }
 
-    // Deduct packaging inventory (Burger boxes, Fries cups, Cold drink cups, Lids, Straws, Takeaway bags, Tissues)
+    // Deduct packaging inventory + recipe ingredients & post automatic COGS double-entry
     const touchedInventory = deductPackagingInventory(db, newOrder);
+    deductOrderIngredientsAndPostCOGS(db, newOrder);
+    if (isCreditSale) {
+      postOrderSaleAccounting(db, newOrder, 'CREDIT', true);
+    }
 
     writeDB(db);
 

@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import {
+  BookOpen,
+  CalendarCheck2,
   ChefHat,
   CreditCard,
   Flame,
@@ -12,6 +14,7 @@ import {
   QrCode,
   ShieldCheck,
   Sparkles,
+  Truck,
   UtensilsCrossed,
   ArrowRight,
   CheckCircle2,
@@ -184,6 +187,48 @@ export default function HomePage() {
                     <div>
                       <p className="text-sm font-bold text-white">Inventory &amp; Expenses</p>
                       <p className="text-[11px] text-[#C7B2A4]">Burger boxes, cups, straws, tissues (25-pc alerts)</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#C9A227]" />
+                </Link>
+
+                <Link
+                  href="/staff/supply-chain"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3 hover:border-[#C9A227]/50 hover:bg-white/10 transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <Truck className="h-5 w-5 text-[#E8D28A]" />
+                    <div>
+                      <p className="text-sm font-bold text-white">Supply Chain &amp; Recipes</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Food costing, central kitchen transfers, suppliers &amp; wastage</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#C9A227]" />
+                </Link>
+
+                <Link
+                  href="/staff/finance"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3 hover:border-[#C9A227]/50 hover:bg-white/10 transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <BookOpen className="h-5 w-5 text-[#E8D28A]" />
+                    <div>
+                      <p className="text-sm font-bold text-white">Finance &amp; Double-Entry Ledger</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Cash, Bank, JazzCash, Easypaisa, Raast, P&amp;L &amp; Balance Sheet</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#C9A227]" />
+                </Link>
+
+                <Link
+                  href="/staff/eod"
+                  className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 p-3 hover:border-[#C9A227]/50 hover:bg-white/10 transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <CalendarCheck2 className="h-5 w-5 text-[#E8D28A]" />
+                    <div>
+                      <p className="text-sm font-bold text-white">Complete End-of-Day (EOD)</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Gross/Net Sales, COGS, Profit &amp; Counter Cash Reconciliation</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />

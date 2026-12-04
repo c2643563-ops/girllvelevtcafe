@@ -20,6 +20,7 @@ export default function InventoryExpensesPage() {
   const [expTitle, setExpTitle] = useState('');
   const [expCat, setExpCat] = useState('Ingredients');
   const [expAmount, setExpAmount] = useState('');
+  const [expAccount, setExpAccount] = useState('CASH');
 
   const loadAll = useCallback(async () => {
     const [iRes, eRes] = await Promise.all([fetch('/api/inventory'), fetch('/api/expenses')]);
@@ -76,6 +77,7 @@ export default function InventoryExpensesPage() {
         title: expTitle.trim(),
         category: expCat,
         amount: Number(expAmount),
+        paymentAccount: expAccount,
       }),
     });
     setExpTitle('');
@@ -252,6 +254,17 @@ export default function InventoryExpensesPage() {
                   required
                 />
               </div>
+              <select
+                value={expAccount}
+                onChange={(e) => setExpAccount(e.target.value)}
+                className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-xs font-semibold"
+              >
+                <option value="CASH">Paid From: Cash in Hand</option>
+                <option value="BANK">Paid From: Bank Account</option>
+                <option value="JAZZCASH">Paid From: JazzCash</option>
+                <option value="EASYPAISA">Paid From: Easypaisa</option>
+                <option value="RAAST">Paid From: Raast</option>
+              </select>
               <button
                 type="submit"
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#5C3620] py-2 text-xs font-bold text-white hover:bg-[#3B2314]"

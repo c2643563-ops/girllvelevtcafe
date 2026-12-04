@@ -4,6 +4,8 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
+  BookOpen,
+  CalendarCheck2,
   ChefHat,
   CreditCard,
   LayoutDashboard,
@@ -13,6 +15,7 @@ import {
   QrCode,
   Sparkles,
   Store,
+  Truck,
   Wifi,
   X,
 } from 'lucide-react';
@@ -123,6 +126,24 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
       label: 'Inventory & Expenses',
       icon: Package,
       roles: ['OWNER', 'CASHIER', 'KITCHEN'] as StaffRole[],
+    },
+    {
+      href: '/staff/supply-chain',
+      label: 'Supply Chain & Recipes',
+      icon: Truck,
+      roles: ['OWNER', 'CASHIER', 'KITCHEN'] as StaffRole[],
+    },
+    {
+      href: '/staff/finance',
+      label: 'Finance & Ledger',
+      icon: BookOpen,
+      roles: ['OWNER', 'CASHIER'] as StaffRole[],
+    },
+    {
+      href: '/staff/eod',
+      label: 'End-of-Day (EOD)',
+      icon: CalendarCheck2,
+      roles: ['OWNER', 'CASHIER'] as StaffRole[],
     },
     {
       href: '/staff/qr-codes',

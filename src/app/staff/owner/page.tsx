@@ -1,13 +1,17 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import {
   AlertTriangle,
   Banknote,
+  BookOpen,
+  CalendarCheck2,
   CheckCircle2,
   Database,
   Flame,
   TrendingUp,
+  Truck,
   Users,
 } from 'lucide-react';
 import { StaffShell } from '@/components/StaffShell';
@@ -23,15 +27,22 @@ interface AnalyticsData {
   occupiedTables: number;
   totalTables: number;
   totalExpenses: number;
+  cogs?: number;
+  grossProfit?: number;
   netProfit: number;
+  accountsReceivable?: number;
+  accountsPayable?: number;
+  wastageTotal?: number;
   paymentBreakdown: {
     CASH: number;
     EASYPAISA: number;
     JAZZCASH: number;
     BANK_TRANSFER: number;
+    CREDIT?: number;
   };
   topDishes: { name: string; count: number; revenue: number }[];
   lowStockItems: InventoryItem[];
+  lowMaterialsCount?: number;
   supabaseEnabled: boolean;
   recentPayments: PaymentRecord[];
 }
@@ -125,8 +136,42 @@ export default function OwnerDashboardPage() {
                 {data.supabaseEnabled ? 'Supabase Live Sync' : 'Local Engine Active'}
               </p>
               <p className="mt-1 text-[11px] text-[#6E5648]">
-                Low stock warnings: {data.lowStockItems.length}
+                Low stock warnings: {data.lowStockItems.length} • Raw alerts: {data.lowMaterialsCount || 0}
               </p>
+            </div>
+          </div>
+
+          {/* ERP Financial & Supply Chain Strip */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-4 shadow-sm">
+              <p className="text-[11px] font-semibold text-[#6E5648]">Gross Profit (Sales − COGS)</p>
+              <p className="mt-1 font-serif text-xl font-bold text-emerald-700">{formatPKR(data.grossProfit ?? data.totalRevenue)}</p>
+              <p className="text-[10px] text-[#6E5648]">COGS: {formatPKR(data.cogs ?? 0)}</p>
+            </div>
+            <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-4 shadow-sm">
+              <p className="text-[11px] font-semibold text-[#6E5648]">Customer Receivables</p>
+              <p className="mt-1 font-serif text-xl font-bold text-[#3B2314]">{formatPKR(data.accountsReceivable ?? 0)}</p>
+              <p className="text-[10px] text-[#6E5648]">Credit Sales (Udhaar)</p>
+            </div>
+            <div className="rounded-2xl border border-[#E3D7C5] bg-[#FFFDF9] p-4 shadow-sm">
+              <p className="text-[11px] font-semibold text-[#6E5648]">Supplier Payables</p>
+              <p className="mt-1 font-serif text-xl font-bold text-rose-700">{formatPKR(data.accountsPayable ?? 0)}</p>
+              <p className="text-[10px] text-[#6E5648]">Wastage: {formatPKR(data.wastageTotal ?? 0)}</p>
+            </div>
+            <Link href="/staff/supply-chain" className="rounded-2xl border border-[#C9A227]/40 bg-[#FAF6F0] p-4 hover:border-[#5C3620] transition">
+              <Truck className="h-5 w-5 text-[#5C3620]" />
+              <p className="mt-1.5 text-xs font-bold text-[#3B2314]">Supply Chain &amp; Recipes →</p>
+              <p className="text-[10px] text-[#6E5648]">Food costing, transfers &amp; POs</p>
+            </Link>
+            <div className="grid grid-cols-2 gap-2">
+              <Link href="/staff/finance" className="rounded-2xl border border-[#C9A227]/40 bg-[#3B2314] p-3 text-white hover:bg-[#5C3620] transition">
+                <BookOpen className="h-4 w-4 text-[#E8D28A]" />
+                <p className="mt-1 text-[11px] font-bold">Ledger &amp; P&amp;L</p>
+              </Link>
+              <Link href="/staff/eod" className="rounded-2xl border border-[#C9A227]/40 bg-[#5C3620] p-3 text-white hover:bg-[#3B2314] transition">
+                <CalendarCheck2 className="h-4 w-4 text-[#E8D28A]" />
+                <p className="mt-1 text-[11px] font-bold">EOD Report</p>
+              </Link>
             </div>
           </div>
 

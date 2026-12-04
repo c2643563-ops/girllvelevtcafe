@@ -32,7 +32,7 @@ export async function POST(request: Request) {
     const source = body.source === 'CASHIER' ? 'CASHIER' : 'CUSTOMER';
     const confirmCashNow = Boolean(body.confirmCashNow);
 
-    const allowedMethods: PaymentMethod[] = ['CASH', 'EASYPAISA', 'JAZZCASH', 'BANK_TRANSFER'];
+    const allowedMethods: PaymentMethod[] = ['CASH', 'EASYPAISA', 'JAZZCASH', 'BANK_TRANSFER', 'CREDIT'];
     if (!orderId || !allowedMethods.includes(method)) {
       return NextResponse.json({ error: 'Valid orderId and payment method are required' }, { status: 400 });
     }
@@ -52,8 +52,8 @@ export async function POST(request: Request) {
     }
 
     // If Cashier approves Cash or Digital gateway completes (Easypaisa, JazzCash, Bank Transfer) -> PAID immediately with Green Tick!
-    // If Customer chooses Cash on Counter without cashier confirmation yet -> can either confirm via Cashier 1-click OR instant if confirmCashNow
-    let paymentStatus: PaymentStatus = 'PAID';
+    // If Credit (Udhaar) -> CREDIT status and auto-post to Accounts Receivable!
+    let paymentStatus: PaymentStatus = method === 'CREDIT' ? 'CREDIT' : 'PAID';
     if (method === 'CASH' && source === 'CUSTOMER' && !confirmCashNow) {
       paymentStatus = 'PENDING_VERIFICATION';
     }
