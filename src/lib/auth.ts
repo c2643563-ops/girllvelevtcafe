@@ -14,6 +14,7 @@ export interface SessionPayload {
   name: string;
   email: string;
   role: StaffRole;
+  hasFinancialAccess?: boolean;
 }
 
 export async function signStaffToken(payload: SessionPayload): Promise<string> {
@@ -33,6 +34,7 @@ export async function verifyStaffToken(token: string): Promise<SessionPayload | 
       name: String(payload.name || ''),
       email: String(payload.email || ''),
       role: payload.role as StaffRole,
+      hasFinancialAccess: Boolean(payload.hasFinancialAccess),
     };
   } catch {
     return null;

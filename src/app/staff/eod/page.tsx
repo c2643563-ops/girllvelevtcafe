@@ -126,7 +126,7 @@ export default function EODReportPage() {
     <StaffShell
       title="Complete End-of-Day Report (EOD)"
       subtitle="Daily sales, online breakdown, COGS, profit, stock wastage & counter cash reconciliation"
-      allowedRoles={['OWNER', 'CASHIER']}
+      allowedRoles={['OWNER', 'ACCOUNTANT', 'CASHIER']}
     >
       {msg && (
         <div className="no-print mb-4 rounded-2xl border border-emerald-400 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">

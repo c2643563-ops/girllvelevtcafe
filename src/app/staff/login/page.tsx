@@ -44,6 +44,8 @@ function StaffLoginContent() {
         router.replace('/staff/kitchen');
       } else if (data.user.role === 'CASHIER') {
         router.replace('/staff/cashier');
+      } else if (data.user.role === 'ACCOUNTANT') {
+        router.replace('/staff/payroll');
       } else {
         router.replace('/staff/owner');
       }
@@ -83,13 +85,20 @@ function StaffLoginContent() {
           <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-[#C9A227]">
             Quick Demo Credentials (Click to Fill):
           </p>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => quickFill('owner@cafetime.pk', 'CafeTime@2026')}
               className="rounded-lg border border-white/15 bg-white/5 px-2 py-1.5 text-[11px] font-semibold hover:border-[#C9A227] hover:bg-white/10"
             >
               Owner
+            </button>
+            <button
+              type="button"
+              onClick={() => quickFill('accountant@cafetime.pk', 'Accountant@2026')}
+              className="rounded-lg border border-[#C9A227]/40 bg-[#5C3620]/60 px-2 py-1.5 text-[11px] font-semibold text-[#E8D28A] hover:border-[#C9A227]"
+            >
+              Accountant
             </button>
             <button
               type="button"

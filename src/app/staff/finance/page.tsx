@@ -28,11 +28,13 @@ interface FinanceData {
   accounts: LedgerAccount[];
   profitAndLoss: {
     grossSales: number;
+    staffFoodRecovery?: number;
     discounts: number;
     netSales: number;
     cogs: number;
     grossProfit: number;
     operatingExpenses: number;
+    staffSalariesExpense?: number;
     wastageExpense: number;
     netProfit: number;
   };
@@ -44,10 +46,12 @@ interface FinanceData {
       easypaisa: number;
       raast: number;
       accountsReceivable: number;
+      staffAdvancesAsset?: number;
+      staffFoodReceivable?: number;
       inventoryAsset: number;
       totalAssets: number;
     };
-    liabilities: { accountsPayable: number };
+    liabilities: { accountsPayable: number; salariesPayable?: number };
     equity: { openingEquity: number; currentNetProfit: number; totalEquity: number };
     totalLiabilitiesAndEquity: number;
     isBalanced: boolean;
@@ -197,7 +201,7 @@ export default function FinanceLedgerPage() {
     <StaffShell
       title="Complete Financial Management & Double-Entry Ledger"
       subtitle="Cash, Bank, JazzCash, Easypaisa, Raast, Receivables/Payables, P&L, Balance Sheet & Auto Debit/Credit"
-      allowedRoles={['OWNER', 'CASHIER']}
+      allowedRoles={['OWNER', 'ACCOUNTANT', 'CASHIER']}
     >
       {msg && (
         <div className="mb-4 rounded-2xl border border-[#C9A227]/60 bg-[#3B2314] px-4 py-3 text-sm font-semibold text-[#E8D28A]">
@@ -368,11 +372,13 @@ export default function FinanceLedgerPage() {
             <div className="space-y-2.5 text-xs">
               {[
                 ['Gross Sales Revenue', data.profitAndLoss.grossSales, false],
+                ['Staff Food Recovery', data.profitAndLoss.staffFoodRecovery || 0, false],
                 ['Less: Discounts', -data.profitAndLoss.discounts, false],
                 ['Net Sales', data.profitAndLoss.netSales, true],
                 ['Less: Cost of Goods Sold (COGS)', -data.profitAndLoss.cogs, false],
                 ['Gross Profit', data.profitAndLoss.grossProfit, true],
                 ['Less: Operating Expenses', -data.profitAndLoss.operatingExpenses, false],
+                ['Less: Staff Salaries Expense', -(data.profitAndLoss.staffSalariesExpense || 0), false],
                 ['Less: Stock Wastage Loss', -data.profitAndLoss.wastageExpense, false],
               ].map(([lbl, val, bold]) => (
                 <div key={String(lbl)} className={`flex justify-between py-1 ${bold ? 'border-t border-[#E6DAC8] font-bold text-[#3B2314] dark:text-[#E8D28A]' : 'text-[#5C4538] dark:text-[#CFC0B5]'}`}>
@@ -400,6 +406,7 @@ export default function FinanceLedgerPage() {
               <div className="flex justify-between"><span>Cash &amp; Bank</span><span>{formatPKR(assets.cash + assets.bank)}</span></div>
               <div className="flex justify-between"><span>JazzCash / Easypaisa / Raast</span><span>{formatPKR(assets.jazzcash + assets.easypaisa + assets.raast)}</span></div>
               <div className="flex justify-between"><span>Accounts Receivable</span><span>{formatPKR(assets.accountsReceivable)}</span></div>
+              <div className="flex justify-between"><span>Employee Advances &amp; Staff Food Rec.</span><span>{formatPKR((assets.staffAdvancesAsset || 0) + (assets.staffFoodReceivable || 0))}</span></div>
               <div className="flex justify-between"><span>Inventory Asset</span><span>{formatPKR(assets.inventoryAsset)}</span></div>
               <div className="flex justify-between border-t border-[#E6DAC8] pt-1 font-bold">
                 <span>Total Assets</span><span>{formatPKR(assets.totalAssets)}</span>
@@ -407,6 +414,7 @@ export default function FinanceLedgerPage() {
 
               <p className="pt-3 font-bold uppercase text-[#5C3620] dark:text-[#E8D28A]">Liabilities &amp; Equity</p>
               <div className="flex justify-between"><span>Accounts Payable (Suppliers)</span><span>{formatPKR(data.balanceSheet.liabilities.accountsPayable)}</span></div>
+              <div className="flex justify-between"><span>Salaries Payable</span><span>{formatPKR(data.balanceSheet.liabilities.salariesPayable || 0)}</span></div>
               <div className="flex justify-between"><span>Opening Capital</span><span>{formatPKR(data.balanceSheet.equity.openingEquity)}</span></div>
               <div className="flex justify-between"><span>Current Net Profit</span><span>{formatPKR(data.balanceSheet.equity.currentNetProfit)}</span></div>
               <div className="flex justify-between border-t border-[#E6DAC8] pt-1 font-bold">
@@ -468,6 +476,9 @@ export default function FinanceLedgerPage() {
               <option value="SUPPLIER_PAYMENT">Supplier Payments</option>
               <option value="EXPENSE_ENTRY">Expenses</option>
               <option value="STOCK_WASTAGE">Stock Wastage</option>
+              <option value="STAFF_ADVANCE">Staff Salary Advances</option>
+              <option value="STAFF_FOOD_EXPENSE">Staff Personal Food</option>
+              <option value="STAFF_SALARY_PAYMENT">Staff Salary Payouts</option>
             </select>
           </div>
 

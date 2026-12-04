@@ -16,6 +16,7 @@ import {
   Sparkles,
   Store,
   Truck,
+  UserCheck,
   Wifi,
   X,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ interface StaffUserInfo {
   name: string;
   email: string;
   role: StaffRole;
+  hasFinancialAccess?: boolean;
 }
 
 interface StaffShellProps {
@@ -35,9 +37,16 @@ interface StaffShellProps {
   title: string;
   subtitle?: string;
   allowedRoles?: StaffRole[];
+  requireFinancialAccess?: boolean;
 }
 
-export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShellProps) {
+export function StaffShell({
+  children,
+  title,
+  subtitle,
+  allowedRoles,
+  requireFinancialAccess,
+}: StaffShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [user, setUser] = useState<StaffUserInfo | null>(null);
@@ -58,10 +67,19 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
           router.replace(`/staff/login?next=${encodeURIComponent(pathname)}`);
           return;
         }
-        if (allowedRoles && !allowedRoles.includes(data.user.role)) {
+        const hasFin =
+          data.user.role === 'OWNER' ||
+          data.user.role === 'ACCOUNTANT' ||
+          Boolean(data.user.hasFinancialAccess);
+
+        const rolePermitted = !allowedRoles || allowedRoles.includes(data.user.role);
+        const finPermitted = !requireFinancialAccess || hasFin;
+
+        if ((!rolePermitted && !(requireFinancialAccess && hasFin)) || !finPermitted) {
           // Redirect to their default workspace
           if (data.user.role === 'KITCHEN') router.replace('/staff/kitchen');
           else if (data.user.role === 'CASHIER') router.replace('/staff/cashier');
+          else if (data.user.role === 'ACCOUNTANT') router.replace('/staff/payroll');
           else router.replace('/staff/owner');
           return;
         }
@@ -137,27 +155,44 @@ export function StaffShell({ children, title, subtitle, allowedRoles }: StaffShe
       href: '/staff/finance',
       label: 'Finance & Ledger',
       icon: BookOpen,
-      roles: ['OWNER', 'CASHIER'] as StaffRole[],
+      roles: ['OWNER', 'ACCOUNTANT', 'CASHIER'] as StaffRole[],
+      financialOnly: false,
+    },
+    {
+      href: '/staff/payroll',
+      label: 'Staff Ledger & Payroll',
+      icon: UserCheck,
+      roles: ['OWNER', 'ACCOUNTANT'] as StaffRole[],
+      financialOnly: true,
     },
     {
       href: '/staff/eod',
       label: 'End-of-Day (EOD)',
       icon: CalendarCheck2,
-      roles: ['OWNER', 'CASHIER'] as StaffRole[],
+      roles: ['OWNER', 'ACCOUNTANT', 'CASHIER'] as StaffRole[],
+      financialOnly: false,
     },
     {
       href: '/staff/qr-codes',
       label: '15 Table QR Codes',
       icon: QrCode,
       roles: ['OWNER', 'CASHIER'] as StaffRole[],
+      financialOnly: false,
     },
     {
       href: '/staff/owner',
       label: 'Owner Dashboard',
       icon: LayoutDashboard,
       roles: ['OWNER'] as StaffRole[],
+      financialOnly: false,
     },
-  ].filter((item) => !user || item.roles.includes(user.role));
+  ].filter((item) => {
+    if (!user) return true;
+    const hasFin =
+      user.role === 'OWNER' || user.role === 'ACCOUNTANT' || Boolean(user.hasFinancialAccess);
+    if (item.financialOnly) return hasFin;
+    return item.roles.includes(user.role);
+  });
 
   const sidebarContent = (
     <div className="flex h-full flex-col justify-between bg-[#1A100A] text-[#FAF6F0] p-5 border-r border-[#C9A227]/20">

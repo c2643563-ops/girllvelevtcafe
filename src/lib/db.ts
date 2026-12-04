@@ -2,7 +2,8 @@ import fs from 'fs';
 import path from 'path';
 import bcrypt from 'bcryptjs';
 import { getSupabaseAdmin } from './supabase';
-import { createErpSeedData, postOrderSaleAccounting } from './erp';
+import { createErpSeedData, ensurePayrollAccountsExist, postOrderSaleAccounting } from './erp';
+import { createPayrollSeedData, getMonthKey, syncAllPayrollsForMonth } from './payroll';
 import type {
   CafeTable,
   ExpenseRecord,
@@ -41,6 +42,17 @@ function createSeedDatabase(): VelvetDatabase {
       email: 'owner@cafetime.pk',
       passwordHash: bcrypt.hashSync('CafeTime@2026', 10),
       role: 'OWNER',
+      hasFinancialAccess: true,
+      active: true,
+      createdAt: now,
+    },
+    {
+      id: 'staff-accountant-1',
+      name: 'Hira Kamran (Chief Accountant)',
+      email: 'accountant@cafetime.pk',
+      passwordHash: bcrypt.hashSync('Accountant@2026', 10),
+      role: 'ACCOUNTANT',
+      hasFinancialAccess: true,
       active: true,
       createdAt: now,
     },
@@ -50,6 +62,7 @@ function createSeedDatabase(): VelvetDatabase {
       email: 'cashier@cafetime.pk',
       passwordHash: bcrypt.hashSync('Cashier@2026', 10),
       role: 'CASHIER',
+      hasFinancialAccess: false,
       active: true,
       createdAt: now,
     },
@@ -59,6 +72,7 @@ function createSeedDatabase(): VelvetDatabase {
       email: 'kitchen@cafetime.pk',
       passwordHash: bcrypt.hashSync('Kitchen@2026', 10),
       role: 'KITCHEN',
+      hasFinancialAccess: false,
       active: true,
       createdAt: now,
     },
@@ -335,8 +349,9 @@ function createSeedDatabase(): VelvetDatabase {
   ];
 
   const erpSeed = createErpSeedData(menuItems, inventory, expenses);
+  const payrollSeed = createPayrollSeedData();
 
-  return {
+  const db: VelvetDatabase = {
     staffUsers,
     tables,
     menuItems,
@@ -345,31 +360,67 @@ function createSeedDatabase(): VelvetDatabase {
     inventory,
     expenses,
     ...erpSeed,
+    ...payrollSeed,
   };
+  ensurePayrollAccountsExist(db);
+  syncAllPayrollsForMonth(db, getMonthKey());
+  return db;
 }
 
 function hydrateMissingErpFields(parsed: VelvetDatabase): boolean {
-  if (Array.isArray(parsed.rawMaterials) && Array.isArray(parsed.accounts) && Array.isArray(parsed.recipes)) {
-    return false;
+  let changed = false;
+
+  if (!Array.isArray(parsed.rawMaterials) || !Array.isArray(parsed.accounts) || !Array.isArray(parsed.recipes)) {
+    const erpSeed = createErpSeedData(
+      parsed.menuItems || [],
+      parsed.inventory || [],
+      parsed.expenses || []
+    );
+    parsed.rawMaterials = parsed.rawMaterials || erpSeed.rawMaterials;
+    parsed.recipes = parsed.recipes || erpSeed.recipes;
+    parsed.suppliers = parsed.suppliers || erpSeed.suppliers;
+    parsed.purchases = parsed.purchases || erpSeed.purchases;
+    parsed.supplierPayments = parsed.supplierPayments || erpSeed.supplierPayments;
+    parsed.stockTransfers = parsed.stockTransfers || erpSeed.stockTransfers;
+    parsed.wastageRecords = parsed.wastageRecords || erpSeed.wastageRecords;
+    parsed.customerCredits = parsed.customerCredits || erpSeed.customerCredits;
+    parsed.accounts = parsed.accounts || erpSeed.accounts;
+    parsed.journalEntries = parsed.journalEntries || erpSeed.journalEntries;
+    parsed.eodReports = parsed.eodReports || erpSeed.eodReports;
+    if (typeof parsed.openingCashFloat !== 'number') parsed.openingCashFloat = erpSeed.openingCashFloat;
+    changed = true;
   }
-  const erpSeed = createErpSeedData(
-    parsed.menuItems || [],
-    parsed.inventory || [],
-    parsed.expenses || []
-  );
-  parsed.rawMaterials = parsed.rawMaterials || erpSeed.rawMaterials;
-  parsed.recipes = parsed.recipes || erpSeed.recipes;
-  parsed.suppliers = parsed.suppliers || erpSeed.suppliers;
-  parsed.purchases = parsed.purchases || erpSeed.purchases;
-  parsed.supplierPayments = parsed.supplierPayments || erpSeed.supplierPayments;
-  parsed.stockTransfers = parsed.stockTransfers || erpSeed.stockTransfers;
-  parsed.wastageRecords = parsed.wastageRecords || erpSeed.wastageRecords;
-  parsed.customerCredits = parsed.customerCredits || erpSeed.customerCredits;
-  parsed.accounts = parsed.accounts || erpSeed.accounts;
-  parsed.journalEntries = parsed.journalEntries || erpSeed.journalEntries;
-  parsed.eodReports = parsed.eodReports || erpSeed.eodReports;
-  if (typeof parsed.openingCashFloat !== 'number') parsed.openingCashFloat = erpSeed.openingCashFloat;
-  return true;
+
+  // Ensure Accountant user & Payroll module fields exist on migrated DBs
+  if (Array.isArray(parsed.staffUsers) && !parsed.staffUsers.some((u) => u.role === 'ACCOUNTANT')) {
+    const now = new Date().toISOString();
+    parsed.staffUsers.push({
+      id: 'staff-accountant-1',
+      name: 'Hira Kamran (Chief Accountant)',
+      email: 'accountant@cafetime.pk',
+      passwordHash: bcrypt.hashSync('Accountant@2026', 10),
+      role: 'ACCOUNTANT',
+      hasFinancialAccess: true,
+      active: true,
+      createdAt: now,
+    });
+    changed = true;
+  }
+
+  if (!Array.isArray(parsed.staffProfiles)) {
+    const payrollSeed = createPayrollSeedData();
+    parsed.staffProfiles = payrollSeed.staffProfiles;
+    parsed.staffLedgerTransactions = payrollSeed.staffLedgerTransactions;
+    parsed.monthlyPayrolls = payrollSeed.monthlyPayrolls;
+    parsed.payrollAuditLogs = payrollSeed.payrollAuditLogs;
+    ensurePayrollAccountsExist(parsed);
+    syncAllPayrollsForMonth(parsed, getMonthKey());
+    changed = true;
+  } else {
+    ensurePayrollAccountsExist(parsed);
+  }
+
+  return changed;
 }
 
 export function readDB(): VelvetDatabase {

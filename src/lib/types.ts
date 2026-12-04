@@ -1,4 +1,4 @@
-export type StaffRole = 'OWNER' | 'CASHIER' | 'KITCHEN' | 'WAITER';
+export type StaffRole = 'OWNER' | 'ACCOUNTANT' | 'CASHIER' | 'KITCHEN' | 'WAITER';
 
 export interface StaffUser {
   id: string;
@@ -6,6 +6,7 @@ export interface StaffUser {
   email: string;
   passwordHash: string;
   role: StaffRole;
+  hasFinancialAccess?: boolean;
   active: boolean;
   createdAt: string;
 }
@@ -267,7 +268,96 @@ export type JournalEventType =
   | 'SUPPLIER_PAYMENT'
   | 'EXPENSE_ENTRY'
   | 'STOCK_WASTAGE'
+  | 'STAFF_ADVANCE'
+  | 'STAFF_FOOD_EXPENSE'
+  | 'STAFF_SALARY_PAYMENT'
   | 'OPENING_BALANCE';
+
+// ============================================================================
+// STAFF PROFILE, INDIVIDUAL LEDGER & MONTHLY PAYROLL TYPES
+// ============================================================================
+
+export type EmploymentStatus = 'ACTIVE' | 'ON_LEAVE' | 'INACTIVE';
+
+export interface StaffEmployeeProfile {
+  id: string;
+  staffCode: string; // Unique Staff ID e.g. EMP-101
+  fullName: string;
+  jobTitle: string;
+  department: string;
+  phone: string;
+  email?: string;
+  cnic?: string;
+  employmentStatus: EmploymentStatus;
+  active: boolean;
+  basicMonthlySalary: number;
+  joinDate: string; // YYYY-MM-DD
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StaffLedgerTxType =
+  | 'PERSONAL_FOOD'
+  | 'SALARY_ADVANCE'
+  | 'OTHER_DEDUCTION'
+  | 'BONUS'
+  | 'ADJUSTMENT';
+
+export interface StaffLedgerTransaction {
+  id: string;
+  staffId: string;
+  staffCode: string;
+  staffName: string;
+  date: string; // YYYY-MM-DD
+  monthKey: string; // YYYY-MM
+  type: StaffLedgerTxType;
+  amount: number; // Positive PKR (for ADJUSTMENT, negative allowed or signedAmount)
+  isNegativeAdjustment?: boolean;
+  paymentMethod?: FinanceAccountType;
+  description: string;
+  reason?: string;
+  recordedBy: string;
+  createdAt: string;
+}
+
+export type SalaryPaymentStatus = 'UNPAID' | 'PARTIAL' | 'PAID';
+
+export interface MonthlyPayrollRecord {
+  id: string;
+  monthKey: string; // YYYY-MM
+  staffId: string;
+  staffCode: string;
+  staffName: string;
+  basicSalary: number;
+  bonuses: number;
+  adjustments: number;
+  salaryAdvances: number;
+  personalFoodExpenses: number;
+  otherDeductions: number;
+  netSalaryPayable: number;
+  paidAmount: number;
+  remainingPayable: number;
+  status: SalaryPaymentStatus;
+  expenseRecognized: boolean;
+  paymentDate?: string;
+  paymentMethod?: FinanceAccountType;
+  notes?: string;
+  paidBy?: string;
+  updatedAt: string;
+}
+
+export interface PayrollAuditLog {
+  id: string;
+  actorId: string;
+  actorName: string;
+  actorRole: StaffRole;
+  action: string;
+  targetStaffId?: string;
+  targetStaffName?: string;
+  details: string;
+  createdAt: string;
+}
 
 export interface JournalEntry {
   id: string;
@@ -334,4 +424,9 @@ export interface VelvetDatabase {
   journalEntries: JournalEntry[];
   eodReports: EODReportRecord[];
   openingCashFloat: number;
+  // Staff Management, Individual Ledger & Payroll
+  staffProfiles: StaffEmployeeProfile[];
+  staffLedgerTransactions: StaffLedgerTransaction[];
+  monthlyPayrolls: MonthlyPayrollRecord[];
+  payrollAuditLogs: PayrollAuditLog[];
 }

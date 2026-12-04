@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Truck,
+  UserCheck,
   UtensilsCrossed,
   ArrowRight,
   CheckCircle2,
@@ -215,6 +216,20 @@ export default function HomePage() {
                     <div>
                       <p className="text-sm font-bold text-white">Finance &amp; Double-Entry Ledger</p>
                       <p className="text-[11px] text-[#C7B2A4]">Cash, Bank, JazzCash, Easypaisa, Raast, P&amp;L &amp; Balance Sheet</p>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-[#C9A227]" />
+                </Link>
+
+                <Link
+                  href="/staff/payroll"
+                  className="flex items-center justify-between rounded-xl border border-[#C9A227]/30 bg-white/5 p-3 hover:border-[#C9A227] hover:bg-white/10 transition"
+                >
+                  <div className="flex items-center gap-3">
+                    <UserCheck className="h-5 w-5 text-[#E8D28A]" />
+                    <div>
+                      <p className="text-sm font-bold text-white">Staff Ledger &amp; Payroll (Accountant)</p>
+                      <p className="text-[11px] text-[#C7B2A4]">Individual ledgers, advances, staff food, salary slips &amp; RBAC</p>
                     </div>
                   </div>
                   <ArrowRight className="h-4 w-4 text-[#C9A227]" />

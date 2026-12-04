@@ -5,9 +5,11 @@ import { AUTH_COOKIE_NAME, signStaffToken } from '@/lib/auth';
 
 const EMAIL_ALIASES: Record<string, string> = {
   'owner@cafetime.pk': 'owner@velvetcafe.pk',
+  'accountant@cafetime.pk': 'accountant@velvetcafe.pk',
   'cashier@cafetime.pk': 'cashier@velvetcafe.pk',
   'kitchen@cafetime.pk': 'kitchen@velvetcafe.pk',
   'owner@velvetcafe.pk': 'owner@cafetime.pk',
+  'accountant@velvetcafe.pk': 'accountant@cafetime.pk',
   'cashier@velvetcafe.pk': 'cashier@cafetime.pk',
   'kitchen@velvetcafe.pk': 'kitchen@cafetime.pk',
 };
@@ -36,11 +38,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
 
+    const hasFinancialAccess =
+      user.role === 'OWNER' || user.role === 'ACCOUNTANT' || Boolean(user.hasFinancialAccess);
+
     const token = await signStaffToken({
       userId: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
+      hasFinancialAccess,
     });
 
     const response = NextResponse.json({
@@ -49,6 +55,7 @@ export async function POST(request: Request) {
         name: user.name,
         email: user.email,
         role: user.role,
+        hasFinancialAccess,
       },
     });
 

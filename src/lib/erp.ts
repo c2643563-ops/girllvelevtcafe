@@ -31,13 +31,18 @@ export const ACCOUNT_CODES = {
   EASYPAISA: '1030',
   RAAST: '1040',
   AR: '1100',
+  STAFF_ADVANCE: '1150',
+  STAFF_FOOD_RECEIVABLE: '1160',
   INVENTORY: '1200',
   AP: '2001',
+  SALARIES_PAYABLE: '2100',
   EQUITY: '3001',
   SALES: '4001',
   DISCOUNTS: '4010',
+  STAFF_FOOD_RECOVERY: '4020',
   COGS: '5001',
   OP_EXPENSE: '5100',
+  STAFF_SALARIES_EXPENSE: '5150',
   WASTAGE: '5200',
 } as const;
 
@@ -49,15 +54,29 @@ export function createDefaultAccounts(): LedgerAccount[] {
     { code: '1030', name: 'Easypaisa Business Wallet', category: 'ASSET', balance: 0 },
     { code: '1040', name: 'Raast Instant Account', category: 'ASSET', balance: 0 },
     { code: '1100', name: 'Accounts Receivable (Customer Udhaar)', category: 'ASSET', balance: 0 },
+    { code: '1150', name: 'Employee Salary Advances (Asset)', category: 'ASSET', balance: 0 },
+    { code: '1160', name: 'Staff Personal Food Receivable', category: 'ASSET', balance: 0 },
     { code: '1200', name: 'Inventory Asset (Raw & Packaging)', category: 'ASSET', balance: 0 },
     { code: '2001', name: 'Accounts Payable (Supplier Udhaar)', category: 'LIABILITY', balance: 0 },
+    { code: '2100', name: 'Salaries Payable', category: 'LIABILITY', balance: 0 },
     { code: '3001', name: 'Owner Capital & Opening Equity', category: 'EQUITY', balance: 0 },
     { code: '4001', name: 'Food & Beverage Sales Revenue', category: 'INCOME', balance: 0 },
     { code: '4010', name: 'Sales Discounts', category: 'CONTRA_INCOME', balance: 0 },
+    { code: '4020', name: 'Staff Food Recovery Income', category: 'INCOME', balance: 0 },
     { code: '5001', name: 'Cost of Goods Sold (COGS)', category: 'EXPENSE', balance: 0 },
     { code: '5100', name: 'Operating Expenses', category: 'EXPENSE', balance: 0 },
+    { code: '5150', name: 'Staff Salaries Expense', category: 'EXPENSE', balance: 0 },
     { code: '5200', name: 'Stock Wastage & Spoilage Expense', category: 'EXPENSE', balance: 0 },
   ];
+}
+
+export function ensurePayrollAccountsExist(db: VelvetDatabase): void {
+  if (!db.accounts) db.accounts = createDefaultAccounts();
+  for (const def of createDefaultAccounts()) {
+    if (!db.accounts.some((a) => a.code === def.code)) {
+      db.accounts.push({ ...def });
+    }
+  }
 }
 
 export function mapPaymentMethodToAccountCode(method: PaymentMethod | FinanceAccountType | string | null): string {
@@ -515,17 +534,20 @@ export function createErpSeedData(menuItems: MenuItem[], inventory: InventoryIte
 }
 
 export function buildFinancialStatements(db: VelvetDatabase) {
+  ensurePayrollAccountsExist(db);
   const accounts = db.accounts || [];
   const getBal = (code: string) => accounts.find((a) => a.code === code)?.balance || 0;
 
   const grossSales = getBal(ACCOUNT_CODES.SALES);
+  const staffFoodRecovery = getBal(ACCOUNT_CODES.STAFF_FOOD_RECOVERY);
   const discounts = getBal(ACCOUNT_CODES.DISCOUNTS);
-  const netSales = grossSales - discounts;
+  const netSales = grossSales + staffFoodRecovery - discounts;
   const cogs = getBal(ACCOUNT_CODES.COGS);
   const grossProfit = netSales - cogs;
   const operatingExpenses = getBal(ACCOUNT_CODES.OP_EXPENSE);
+  const staffSalariesExpense = getBal(ACCOUNT_CODES.STAFF_SALARIES_EXPENSE);
   const wastageExpense = getBal(ACCOUNT_CODES.WASTAGE);
-  const netProfit = grossProfit - operatingExpenses - wastageExpense;
+  const netProfit = grossProfit - operatingExpenses - staffSalariesExpense - wastageExpense;
 
   const cash = getBal(ACCOUNT_CODES.CASH);
   const bank = getBal(ACCOUNT_CODES.BANK);
@@ -533,12 +555,24 @@ export function buildFinancialStatements(db: VelvetDatabase) {
   const easypaisa = getBal(ACCOUNT_CODES.EASYPAISA);
   const raast = getBal(ACCOUNT_CODES.RAAST);
   const accountsReceivable = getBal(ACCOUNT_CODES.AR);
+  const staffAdvancesAsset = getBal(ACCOUNT_CODES.STAFF_ADVANCE);
+  const staffFoodReceivable = getBal(ACCOUNT_CODES.STAFF_FOOD_RECEIVABLE);
   const inventoryAsset = getBal(ACCOUNT_CODES.INVENTORY);
-  const totalAssets = cash + bank + jazzcash + easypaisa + raast + accountsReceivable + inventoryAsset;
+  const totalAssets =
+    cash +
+    bank +
+    jazzcash +
+    easypaisa +
+    raast +
+    accountsReceivable +
+    staffAdvancesAsset +
+    staffFoodReceivable +
+    inventoryAsset;
 
   const accountsPayable = getBal(ACCOUNT_CODES.AP);
+  const salariesPayable = getBal(ACCOUNT_CODES.SALARIES_PAYABLE);
   const openingEquity = getBal(ACCOUNT_CODES.EQUITY);
-  const totalLiabilitiesAndEquity = accountsPayable + openingEquity + netProfit;
+  const totalLiabilitiesAndEquity = accountsPayable + salariesPayable + openingEquity + netProfit;
 
   // Cash flow from journal entries (excluding opening balance)
   const entries = (db.journalEntries || []).filter((j) => j.eventType !== 'OPENING_BALANCE');
@@ -564,11 +598,13 @@ export function buildFinancialStatements(db: VelvetDatabase) {
     accounts,
     profitAndLoss: {
       grossSales,
+      staffFoodRecovery,
       discounts,
       netSales,
       cogs,
       grossProfit,
       operatingExpenses,
+      staffSalariesExpense,
       wastageExpense,
       netProfit,
     },
@@ -580,11 +616,14 @@ export function buildFinancialStatements(db: VelvetDatabase) {
         easypaisa,
         raast,
         accountsReceivable,
+        staffAdvancesAsset,
+        staffFoodReceivable,
         inventoryAsset,
         totalAssets,
       },
       liabilities: {
         accountsPayable,
+        salariesPayable,
       },
       equity: {
         openingEquity,
