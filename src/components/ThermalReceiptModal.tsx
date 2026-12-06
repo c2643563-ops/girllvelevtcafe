@@ -15,17 +15,17 @@ export function ThermalReceiptModal({ order, onClose }: ThermalReceiptModalProps
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-2xl bg-[#FFFDF9] p-6 shadow-2xl border border-[#C9A227]/40">
-        <div className="no-print mb-4 flex items-center justify-between border-b border-[#E8DFD1] pb-3">
+      <div className="relative w-full max-w-md rounded-2xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
+        <div className="no-print mb-4 flex items-center justify-between border-b border-[#E8DFD1] pb-3 dark:border-[#C9A227]/25">
           <div>
-            <h3 className="font-serif text-lg font-bold text-[#3B2314]">
+            <h3 className="font-serif text-lg font-bold text-[#3B2314] dark:text-[#FFFDF9]">
               80mm Thermal POS Receipt
             </h3>
-            <p className="text-xs text-[#664F42]">Ready for thermal printer or PDF save</p>
+            <p className="text-xs text-[#664F42] dark:text-[#CFC0B5]">Ready for thermal printer or PDF save</p>
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#664F42] hover:bg-[#FAF6F0]"
+            className="rounded-lg p-1.5 text-[#664F42] hover:bg-[#FAF6F0] dark:text-[#E8D28A] dark:hover:bg-white/10"
             aria-label="Close receipt"
           >
             <X className="h-5 w-5" />

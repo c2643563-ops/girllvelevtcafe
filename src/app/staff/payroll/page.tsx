@@ -1142,12 +1142,12 @@ export default function StaffPayrollPage() {
       {/* ADD / EDIT STAFF MODAL */}
       {staffModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 shadow-2xl dark:bg-[#24160E]">
+          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
                 {editingStaff ? `Edit Staff: ${editingStaff.staffCode}` : 'Add New Staff Profile'}
               </h3>
-              <button onClick={() => setStaffModalOpen(false)}>
+              <button onClick={() => setStaffModalOpen(false)} className="rounded-lg p-1 hover:bg-black/10 dark:hover:bg-white/10">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1158,13 +1158,13 @@ export default function StaffPayrollPage() {
                   onChange={(e) => setEmpCode(e.target.value)}
                   disabled={Boolean(editingStaff)}
                   placeholder="Staff ID (EMP-106)"
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2 font-mono font-bold"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-mono font-bold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                   required
                 />
                 <select
                   value={empStatus}
                   onChange={(e) => setEmpStatus(e.target.value as EmploymentStatus)}
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2 font-bold"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-bold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 >
                   <option value="ACTIVE">Active</option>
                   <option value="ON_LEAVE">On Leave</option>
@@ -1175,7 +1175,7 @@ export default function StaffPayrollPage() {
                 value={empName}
                 onChange={(e) => setEmpName(e.target.value)}
                 placeholder="Full Name"
-                className="w-full rounded-xl border border-[#D8CCBA] px-3 py-2 font-semibold"
+                className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-semibold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 required
               />
               <div className="grid grid-cols-2 gap-2">
@@ -1183,14 +1183,14 @@ export default function StaffPayrollPage() {
                   value={empJob}
                   onChange={(e) => setEmpJob(e.target.value)}
                   placeholder="Job Title (e.g. Grill Chef)"
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                   required
                 />
                 <input
                   value={empDept}
                   onChange={(e) => setEmpDept(e.target.value)}
                   placeholder="Department"
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -1198,13 +1198,13 @@ export default function StaffPayrollPage() {
                   value={empPhone}
                   onChange={(e) => setEmpPhone(e.target.value)}
                   placeholder="Phone (03XX-XXXXXXX)"
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 />
                 <input
                   value={empCnic}
                   onChange={(e) => setEmpCnic(e.target.value)}
                   placeholder="CNIC (optional)"
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 />
               </div>
               <div>
@@ -1215,7 +1215,7 @@ export default function StaffPayrollPage() {
                   type="number"
                   value={empSalary}
                   onChange={(e) => setEmpSalary(e.target.value)}
-                  className="w-full rounded-xl border border-[#D8CCBA] px-3 py-2 font-bold"
+                  className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-bold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                   required
                 />
               </div>
@@ -1233,12 +1233,12 @@ export default function StaffPayrollPage() {
       {/* PAY SALARY MODAL */}
       {payingPayroll && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 shadow-2xl dark:bg-[#24160E]">
+          <div className="w-full max-w-md rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
                 Pay Monthly Salary
               </h3>
-              <button onClick={() => setPayingPayroll(null)}>
+              <button onClick={() => setPayingPayroll(null)} className="rounded-lg p-1 hover:bg-black/10 dark:hover:bg-white/10">
                 <X className="h-5 w-5" />
               </button>
             </div>
@@ -1254,14 +1254,14 @@ export default function StaffPayrollPage() {
                 value={payAmount}
                 onChange={(e) => setPayAmount(e.target.value)}
                 max={payingPayroll.remainingPayable}
-                className="w-full rounded-xl border border-[#D8CCBA] px-3 py-2 text-sm font-bold"
+                className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm font-bold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 required
               />
               <div className="grid grid-cols-2 gap-2">
                 <select
                   value={payMethod}
                   onChange={(e) => setPayMethod(e.target.value as FinanceAccountType)}
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2 font-semibold"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-semibold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 >
                   <option value="CASH">Cash</option>
                   <option value="BANK">Bank Transfer</option>
@@ -1273,7 +1273,7 @@ export default function StaffPayrollPage() {
                   type="date"
                   value={payDate}
                   onChange={(e) => setPayDate(e.target.value)}
-                  className="rounded-xl border border-[#D8CCBA] px-3 py-2 font-semibold"
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-semibold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                   required
                 />
               </div>
@@ -1281,7 +1281,7 @@ export default function StaffPayrollPage() {
                 value={payNotes}
                 onChange={(e) => setPayNotes(e.target.value)}
                 placeholder="Payment note / reference (optional)"
-                className="w-full rounded-xl border border-[#D8CCBA] px-3 py-2"
+                className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
               />
               <button
                 type="submit"

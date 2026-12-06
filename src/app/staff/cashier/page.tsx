@@ -64,14 +64,6 @@ export default function CashierPOSPage() {
       clearTimeout(flashTimersRef.current[tNum]);
     }
     setRecentPaidTables((prev) => ({ ...prev, [tNum]: ord }));
-    flashTimersRef.current[tNum] = setTimeout(() => {
-      setRecentPaidTables((prev) => {
-        const next = { ...prev };
-        delete next[tNum];
-        return next;
-      });
-      delete flashTimersRef.current[tNum];
-    }, 6000);
   }, []);
 
   const loadData = useCallback(async () => {
@@ -248,14 +240,12 @@ export default function CashierPOSPage() {
   };
 
   const paidOrdersCount = orders.filter((o) => o.paymentStatus === 'PAID').length;
-  const activeCount = tables.filter(
-    (t) => t.status !== 'AVAILABLE' && t.status !== 'PAID'
-  ).length;
+  const activeCount = tables.filter((t) => t.status !== 'AVAILABLE').length;
 
   return (
     <StaffShell
       title="Cashier POS & 15-Table Live Floor"
-      subtitle="Paid tables auto-clear back to Available while all orders remain saved below"
+      subtitle="Paid tables stay green until Cashier verifies payment and clicks Clear"
       allowedRoles={['OWNER', 'CASHIER']}
     >
       {/* Live Celebration Toast */}
@@ -360,7 +350,7 @@ export default function CashierPOSPage() {
                     {isPaid ? (
                       <div className="space-y-1.5">
                         <p className="text-[11px] font-bold text-emerald-800 dark:text-emerald-300">
-                          ✓ Paid ({formatPaymentMethod(ord.paymentMethod)}) — Resetting...
+                          ✓ Paid ({formatPaymentMethod(ord.paymentMethod)}) — Verify &amp; Clear
                         </p>
                         <div className="flex gap-1.5">
                           <button
@@ -564,26 +554,31 @@ export default function CashierPOSPage() {
       {/* Walk-In POS Modal */}
       {posOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 shadow-2xl">
-            <div className="mb-4 flex items-center justify-between border-b border-[#E5DAC8] pb-3">
+          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0] dark:border-[#C9A227]/35">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E5DAC8] pb-3 dark:border-[#C9A227]/25">
               <div className="flex items-center gap-2">
-                <CreditCard className="h-5 w-5 text-[#5C3620]" />
-                <h3 className="font-serif text-xl font-bold text-[#3B2314]">
+                <CreditCard className="h-5 w-5 text-[#5C3620] dark:text-[#E8D28A]" />
+                <h3 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
                   Walk-In / Counter Order
                 </h3>
               </div>
-              <button onClick={() => setPosOpen(false)} className="p-1 text-[#6E5648]">
+              <button
+                onClick={() => setPosOpen(false)}
+                className="rounded-lg p-1 text-[#6E5648] hover:bg-black/10 dark:text-[#E8D28A] dark:hover:bg-white/10"
+              >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             <form onSubmit={submitWalkInOrder} className="space-y-4">
               <div>
-                <label className="mb-1 block text-xs font-bold text-[#3B2314]">Assign Table (1–15)</label>
+                <label className="mb-1 block text-xs font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                  Assign Table (1–15)
+                </label>
                 <select
                   value={posTable}
                   onChange={(e) => setPosTable(Number(e.target.value))}
-                  className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm font-semibold"
+                  className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-sm font-semibold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                 >
                   {Array.from({ length: 15 }, (_, i) => i + 1).map((t) => (
                     <option key={t} value={t}>
@@ -599,11 +594,11 @@ export default function CashierPOSPage() {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] px-3 py-2"
+                      className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] px-3 py-2 dark:border-[#C9A227]/25 dark:bg-[#1A100A]"
                     >
                       <div>
-                        <p className="text-xs font-bold text-[#3B2314]">{item.name}</p>
-                        <p className="text-[11px] text-[#6E5648]">{formatPKR(item.price)}</p>
+                        <p className="text-xs font-bold text-[#3B2314] dark:text-[#FAF6F0]">{item.name}</p>
+                        <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">{formatPKR(item.price)}</p>
                       </div>
                       <div className="flex items-center gap-2">
                         <button
@@ -611,17 +606,19 @@ export default function CashierPOSPage() {
                           onClick={() =>
                             setPosCart((p) => ({ ...p, [item.id]: Math.max(0, (p[item.id] || 0) - 1) }))
                           }
-                          className="h-7 w-7 rounded-lg border bg-white text-xs font-bold"
+                          className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#111111] dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
                         >
                           -
                         </button>
-                        <span className="w-5 text-center text-xs font-bold">{qty}</span>
+                        <span className="w-6 text-center text-xs font-extrabold text-[#111111] dark:text-[#FAF6F0]">
+                          {qty}
+                        </span>
                         <button
                           type="button"
                           onClick={() =>
                             setPosCart((p) => ({ ...p, [item.id]: (p[item.id] || 0) + 1 }))
                           }
-                          className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
+                          className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white hover:bg-[#3B2314]"
                         >
                           +
                         </button>

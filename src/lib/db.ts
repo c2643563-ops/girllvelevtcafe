@@ -1232,11 +1232,9 @@ export function updateOrderStatusInDB(
         table.activeOrderId = null;
       }
     } else if (order.paymentStatus === 'PAID' && (order.remainingBalance ?? 0) <= 0) {
-      // Paid orders leave the floor table blank/available for the next guest
-      if (table.activeOrderId === order.id || table.status === 'PAID') {
-        table.status = 'AVAILABLE';
-        table.activeOrderId = null;
-      }
+      // Keep the table GREEN as PAID until the Cashier explicitly verifies and clicks Clear
+      table.status = 'PAID';
+      table.activeOrderId = order.id;
     } else if (order.status === 'READY' || order.status === 'COMPLETED') {
       table.status = 'BILL_PENDING';
       table.activeOrderId = order.id;
@@ -1308,13 +1306,12 @@ export function completeOrderPaymentInDB(params: {
   const table = db.tables.find((t) => t.tableNumber === order.tableNumber);
   if (table) {
     table.lastPaymentMethod = params.method;
+    table.activeOrderId = order.id;
     if (finalPayStatus === 'PAID' || finalPayStatus === 'CREDIT') {
-      // Once paid (or marked as approved Credit Udhaar), reset the floor table to blank/AVAILABLE
-      table.status = 'AVAILABLE';
-      table.activeOrderId = null;
+      // Keep table GREEN (PAID) until the Cashier verifies payment and clicks Clear
+      table.status = 'PAID';
       table.lastPaidAt = now;
     } else {
-      table.activeOrderId = order.id;
       table.status = 'BILL_PENDING';
     }
     table.updatedAt = now;

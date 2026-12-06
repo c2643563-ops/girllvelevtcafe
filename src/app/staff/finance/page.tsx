@@ -1553,8 +1553,8 @@ export default function FinanceLedgerPage() {
       {/* CLICKABLE VOUCHER DETAIL & REVERSAL MODAL */}
       {selectedVoucher && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/50 bg-[#FFFDF9] p-6 shadow-2xl dark:bg-[#24160E]">
-            <div className="mb-4 flex items-center justify-between border-b border-[#E5DAC8] pb-3">
+          <div className="w-full max-w-lg rounded-3xl border border-[#C9A227]/50 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
+            <div className="mb-4 flex items-center justify-between border-b border-[#E5DAC8] pb-3 dark:border-[#C9A227]/25">
               <div>
                 <p className="font-mono text-xs font-bold text-[#C9A227]">
                   {selectedVoucher.voucherNumber || selectedVoucher.entryNumber} • {selectedVoucher.eventType}
@@ -1603,7 +1603,7 @@ export default function FinanceLedgerPage() {
                     value={reversalReason}
                     onChange={(e) => setReversalReason(e.target.value)}
                     placeholder="Reason for reversal adjustment..."
-                    className="w-full rounded-xl border border-[#D8CCBA] px-3 py-2 text-xs"
+                    className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-xs text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
                   />
                   <button
                     onClick={async () => {

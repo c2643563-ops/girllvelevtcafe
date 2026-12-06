@@ -119,12 +119,6 @@ function MenuContent() {
     );
   };
 
-  const updateItemNotes = (itemId: string, notes: string) => {
-    setCart((prev) =>
-      prev.map((c) => (c.item.id === itemId ? { ...c, notes } : c))
-    );
-  };
-
   const getQty = (itemId: string) => cart.find((c) => c.item.id === itemId)?.quantity || 0;
 
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
@@ -475,40 +469,33 @@ function MenuContent() {
                       {cart.map((entry) => (
                         <div
                           key={entry.item.id}
-                          className="rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] p-3 space-y-2"
+                          className="flex items-center justify-between rounded-xl border border-[#E6DAC8] bg-[#FAF6F0] p-3 dark:border-[#C9A227]/25 dark:bg-[#1A100A]"
                         >
-                          <div className="flex items-center justify-between">
-                            <div className="pr-3">
-                              <p className="text-sm font-bold text-[#3B2314]">{entry.item.name}</p>
-                              <p className="text-xs text-[#6E5648]">
-                                {formatPKR(entry.item.price)} each
-                              </p>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => updateQty(entry.item.id, -1)}
-                                className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#3B2314]"
-                              >
-                                -
-                              </button>
-                              <span className="w-5 text-center text-xs font-bold">{entry.quantity}</span>
-                              <button
-                                type="button"
-                                onClick={() => updateQty(entry.item.id, 1)}
-                                className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
-                              >
-                                +
-                              </button>
-                            </div>
+                          <div className="pr-3">
+                            <p className="text-sm font-bold text-[#3B2314] dark:text-[#FAF6F0]">{entry.item.name}</p>
+                            <p className="text-xs text-[#6E5648] dark:text-[#CFC0B5]">
+                              {formatPKR(entry.item.price)} each
+                            </p>
                           </div>
-                          <input
-                            type="text"
-                            value={entry.notes}
-                            onChange={(e) => updateItemNotes(entry.item.id, e.target.value)}
-                            placeholder="Cooking preference (e.g. spicy, no mayo)..."
-                            className="w-full rounded-lg border border-[#D8CCBA] bg-white px-2.5 py-1.5 text-[11px] text-[#24140B] focus:outline-none"
-                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => updateQty(entry.item.id, -1)}
+                              className="h-7 w-7 rounded-lg border border-[#D8CCBA] bg-white text-xs font-bold text-[#111111] dark:border-[#C9A227]/35 dark:bg-[#2B1B12] dark:text-[#FAF6F0]"
+                            >
+                              -
+                            </button>
+                            <span className="w-6 text-center text-xs font-extrabold text-[#111111] dark:text-[#FAF6F0]">
+                              {entry.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => updateQty(entry.item.id, 1)}
+                              className="h-7 w-7 rounded-lg bg-[#5C3620] text-xs font-bold text-white"
+                            >
+                              +
+                            </button>
+                          </div>
                         </div>
                       ))}
                     </div>
