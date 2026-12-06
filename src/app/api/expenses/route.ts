@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { ensureSupabaseHydrated, syncExpenseToSupabase, writeDB } from '@/lib/db';
-import { ACCOUNT_CODES, mapPaymentMethodToAccountCode, postJournalEntry } from '@/lib/erp';
+import {
+  mapExpenseCategoryToAccountCode,
+  mapPaymentMethodToAccountCode,
+  postJournalEntry,
+} from '@/lib/erp';
 import { requireStaffRole } from '@/lib/auth';
 import type { FinanceAccountType } from '@/lib/types';
 
@@ -31,12 +35,16 @@ export async function POST(request: Request) {
   }
 
   const db = await ensureSupabaseHydrated();
+  const category = String(body.category || 'Operations').trim();
   const expense = {
     id: `exp-${Date.now()}`,
     title,
-    category: String(body.category || 'Operations'),
-    amount,
+    category,
+    amount: Math.round(amount),
     paymentAccount,
+    paidTo: body.paidTo ? String(body.paidTo).trim() : undefined,
+    referenceNumber: body.referenceNumber ? String(body.referenceNumber).trim() : undefined,
+    approvalStatus: 'APPROVED' as const,
     notes: body.notes ? String(body.notes).trim() : undefined,
     recordedBy: session.name,
     createdAt: new Date().toISOString(),
@@ -45,12 +53,26 @@ export async function POST(request: Request) {
   db.expenses.unshift(expense);
   postJournalEntry(db, {
     eventType: 'EXPENSE_ENTRY',
-    description: `Expense: ${expense.title} (${expense.category}) via ${paymentAccount}`,
+    description: `Expense: ${expense.title} (${expense.category})${expense.paidTo ? ` to ${expense.paidTo}` : ''} via ${paymentAccount}`,
     referenceId: expense.id,
+    paymentMethod: paymentAccount,
+    createdBy: session.name,
     lines: [
-      { accountCode: ACCOUNT_CODES.OP_EXPENSE, debit: amount },
-      { accountCode: mapPaymentMethodToAccountCode(paymentAccount), credit: amount },
+      { accountCode: mapExpenseCategoryToAccountCode(category), debit: Math.round(amount) },
+      { accountCode: mapPaymentMethodToAccountCode(paymentAccount), credit: Math.round(amount) },
     ],
+    createdAt: expense.createdAt,
+  });
+
+  db.financialAuditLogs = db.financialAuditLogs || [];
+  db.financialAuditLogs.unshift({
+    id: `faud-${Date.now()}`,
+    actorName: session.name,
+    actorRole: session.role,
+    action: 'EXPENSE_ADDED',
+    entityType: 'EXPENSE',
+    entityId: expense.id,
+    updatedValue: `${expense.title}: PKR ${expense.amount} (${paymentAccount})`,
     createdAt: expense.createdAt,
   });
 

@@ -27,6 +27,7 @@ import type {
 
 export const ACCOUNT_CODES = {
   CASH: '1001',
+  CASH_COUNTER: '1005',
   BANK: '1010',
   JAZZCASH: '1020',
   EASYPAISA: '1030',
@@ -35,21 +36,34 @@ export const ACCOUNT_CODES = {
   STAFF_ADVANCE: '1150',
   STAFF_FOOD_RECEIVABLE: '1160',
   INVENTORY: '1200',
+  EQUIPMENT: '1300',
   AP: '2001',
   SALARIES_PAYABLE: '2100',
+  TAXES_PAYABLE: '2200',
+  SHORT_TERM_LOAN: '2300',
   EQUITY: '3001',
+  OWNER_DRAWINGS: '3010',
+  RETAINED_EARNINGS: '3020',
   SALES: '4001',
+  BEVERAGE_SALES: '4005',
   DISCOUNTS: '4010',
+  SALES_RETURNS: '4015',
   STAFF_FOOD_RECOVERY: '4020',
+  OTHER_INCOME: '4030',
   COGS: '5001',
   OP_EXPENSE: '5100',
+  RENT_EXPENSE: '5110',
+  UTILITIES_EXPENSE: '5120',
+  MAINTENANCE_INTERNET_EXPENSE: '5130',
+  MARKETING_PACKAGING_EXPENSE: '5140',
   STAFF_SALARIES_EXPENSE: '5150',
   WASTAGE: '5200',
 } as const;
 
 export function createDefaultAccounts(): LedgerAccount[] {
   return [
-    { code: '1001', name: 'Cash in Hand (Counter)', category: 'ASSET', balance: 0 },
+    { code: '1001', name: 'Cash in Hand (Vault / Main)', category: 'ASSET', balance: 0 },
+    { code: '1005', name: 'Cash at Counter (POS Drawer)', category: 'ASSET', balance: 0 },
     { code: '1010', name: 'Meezan Bank Account', category: 'ASSET', balance: 0 },
     { code: '1020', name: 'JazzCash Business Wallet', category: 'ASSET', balance: 0 },
     { code: '1030', name: 'Easypaisa Business Wallet', category: 'ASSET', balance: 0 },
@@ -58,17 +72,47 @@ export function createDefaultAccounts(): LedgerAccount[] {
     { code: '1150', name: 'Employee Salary Advances (Asset)', category: 'ASSET', balance: 0 },
     { code: '1160', name: 'Staff Personal Food Receivable', category: 'ASSET', balance: 0 },
     { code: '1200', name: 'Inventory Asset (Raw & Packaging)', category: 'ASSET', balance: 0 },
+    { code: '1300', name: 'Equipment & Furniture (Fixed Assets)', category: 'ASSET', balance: 0 },
     { code: '2001', name: 'Accounts Payable (Supplier Udhaar)', category: 'LIABILITY', balance: 0 },
     { code: '2100', name: 'Salaries Payable', category: 'LIABILITY', balance: 0 },
+    { code: '2200', name: 'Taxes Payable', category: 'LIABILITY', balance: 0 },
+    { code: '2300', name: 'Short-Term Loans', category: 'LIABILITY', balance: 0 },
     { code: '3001', name: 'Owner Capital & Opening Equity', category: 'EQUITY', balance: 0 },
-    { code: '4001', name: 'Food & Beverage Sales Revenue', category: 'INCOME', balance: 0 },
+    { code: '3010', name: 'Owner Drawings (Withdrawals)', category: 'CONTRA_EQUITY', balance: 0 },
+    { code: '3020', name: 'Retained Earnings', category: 'EQUITY', balance: 0 },
+    { code: '4001', name: 'Food & Grill Sales Revenue', category: 'INCOME', balance: 0 },
+    { code: '4005', name: 'Beverage & Coffee Sales Revenue', category: 'INCOME', balance: 0 },
     { code: '4010', name: 'Sales Discounts', category: 'CONTRA_INCOME', balance: 0 },
+    { code: '4015', name: 'Sales Returns & Refunds', category: 'CONTRA_INCOME', balance: 0 },
     { code: '4020', name: 'Staff Food Recovery Income', category: 'INCOME', balance: 0 },
+    { code: '4030', name: 'Other Income & Catering', category: 'INCOME', balance: 0 },
     { code: '5001', name: 'Cost of Goods Sold (COGS)', category: 'EXPENSE', balance: 0 },
-    { code: '5100', name: 'Operating Expenses', category: 'EXPENSE', balance: 0 },
+    { code: '5100', name: 'Other Operating & Cleaning Expenses', category: 'EXPENSE', balance: 0 },
+    { code: '5110', name: 'Rent Expense', category: 'EXPENSE', balance: 0 },
+    { code: '5120', name: 'Electricity, Gas & Water Utilities', category: 'EXPENSE', balance: 0 },
+    { code: '5130', name: 'Internet & Maintenance Expenses', category: 'EXPENSE', balance: 0 },
+    { code: '5140', name: 'Marketing, Packaging & Delivery Expenses', category: 'EXPENSE', balance: 0 },
     { code: '5150', name: 'Staff Salaries Expense', category: 'EXPENSE', balance: 0 },
     { code: '5200', name: 'Stock Wastage & Spoilage Expense', category: 'EXPENSE', balance: 0 },
   ];
+}
+
+export function mapExpenseCategoryToAccountCode(category: string): string {
+  const c = category.toLowerCase();
+  if (c.includes('rent')) return ACCOUNT_CODES.RENT_EXPENSE;
+  if (c.includes('electric') || c.includes('gas') || c.includes('water') || c.includes('utilit')) {
+    return ACCOUNT_CODES.UTILITIES_EXPENSE;
+  }
+  if (c.includes('internet') || c.includes('maint')) {
+    return ACCOUNT_CODES.MAINTENANCE_INTERNET_EXPENSE;
+  }
+  if (c.includes('market') || c.includes('packag') || c.includes('deliver')) {
+    return ACCOUNT_CODES.MARKETING_PACKAGING_EXPENSE;
+  }
+  if (c.includes('salary') || c.includes('payroll')) {
+    return ACCOUNT_CODES.STAFF_SALARIES_EXPENSE;
+  }
+  return ACCOUNT_CODES.OP_EXPENSE;
 }
 
 export function ensurePayrollAccountsExist(db: VelvetDatabase): void {
@@ -106,15 +150,30 @@ export function postJournalEntry(
     eventType: JournalEventType;
     description: string;
     referenceId?: string;
+    voucherNumber?: string;
+    paymentMethod?: string;
+    createdBy?: string;
+    reversedEntryId?: string;
     lines: { accountCode: string; debit?: number; credit?: number }[];
     createdAt?: string;
   }
 ): JournalEntry {
-  if (!db.accounts || db.accounts.length === 0) {
-    db.accounts = createDefaultAccounts();
-  }
+  ensurePayrollAccountsExist(db);
   if (!db.journalEntries) {
     db.journalEntries = [];
+  }
+
+  // Duplicate prevention when an explicit referenceId + eventType is supplied (except reversals)
+  if (params.referenceId && params.eventType !== 'REVERSAL_ADJUSTMENT') {
+    const existing = db.journalEntries.find(
+      (j) =>
+        j.referenceId === params.referenceId &&
+        j.eventType === params.eventType &&
+        j.status !== 'REVERSED'
+    );
+    if (existing) {
+      return existing;
+    }
   }
 
   const normalizedLines: JournalLine[] = [];
@@ -129,7 +188,12 @@ export function postJournalEntry(
     const acc = db.accounts.find((a) => a.code === raw.accountCode);
     if (!acc) continue;
 
-    if (acc.category === 'ASSET' || acc.category === 'EXPENSE' || acc.category === 'CONTRA_INCOME') {
+    if (
+      acc.category === 'ASSET' ||
+      acc.category === 'EXPENSE' ||
+      acc.category === 'CONTRA_INCOME' ||
+      acc.category === 'CONTRA_EQUITY'
+    ) {
       acc.balance += debit - credit;
     } else {
       acc.balance += credit - debit;
@@ -146,12 +210,18 @@ export function postJournalEntry(
   }
 
   const nextNum = db.journalEntries.length + 1;
+  const entryNumber = `JE-${String(nextNum).padStart(4, '0')}`;
   const entry: JournalEntry = {
     id: `je-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-    entryNumber: `JE-${String(nextNum).padStart(4, '0')}`,
+    entryNumber,
+    voucherNumber: params.voucherNumber || `VCH-${String(nextNum).padStart(5, '0')}`,
     eventType: params.eventType,
     description: params.description,
     referenceId: params.referenceId,
+    paymentMethod: params.paymentMethod,
+    createdBy: params.createdBy || 'System Auto-Posting',
+    status: 'POSTED',
+    reversedEntryId: params.reversedEntryId,
     lines: normalizedLines,
     totalDebit,
     totalCredit,
@@ -556,18 +626,30 @@ export function buildFinancialStatements(db: VelvetDatabase) {
   const accounts = db.accounts || [];
   const getBal = (code: string) => accounts.find((a) => a.code === code)?.balance || 0;
 
-  const grossSales = getBal(ACCOUNT_CODES.SALES);
+  const grossSales = getBal(ACCOUNT_CODES.SALES) + getBal(ACCOUNT_CODES.BEVERAGE_SALES);
   const staffFoodRecovery = getBal(ACCOUNT_CODES.STAFF_FOOD_RECOVERY);
-  const discounts = getBal(ACCOUNT_CODES.DISCOUNTS);
-  const netSales = grossSales + staffFoodRecovery - discounts;
+  const otherIncome = getBal(ACCOUNT_CODES.OTHER_INCOME);
+  const discounts = getBal(ACCOUNT_CODES.DISCOUNTS) + getBal(ACCOUNT_CODES.SALES_RETURNS);
+  const netSales = grossSales + staffFoodRecovery + otherIncome - discounts;
   const cogs = getBal(ACCOUNT_CODES.COGS);
   const grossProfit = netSales - cogs;
-  const operatingExpenses = getBal(ACCOUNT_CODES.OP_EXPENSE);
+  const rentExpense = getBal(ACCOUNT_CODES.RENT_EXPENSE);
+  const utilitiesExpense = getBal(ACCOUNT_CODES.UTILITIES_EXPENSE);
+  const maintenanceInternetExpense = getBal(ACCOUNT_CODES.MAINTENANCE_INTERNET_EXPENSE);
+  const marketingPackagingExpense = getBal(ACCOUNT_CODES.MARKETING_PACKAGING_EXPENSE);
+  const otherOperatingExpenses = getBal(ACCOUNT_CODES.OP_EXPENSE);
+  const operatingExpenses =
+    otherOperatingExpenses +
+    rentExpense +
+    utilitiesExpense +
+    maintenanceInternetExpense +
+    marketingPackagingExpense;
   const staffSalariesExpense = getBal(ACCOUNT_CODES.STAFF_SALARIES_EXPENSE);
   const wastageExpense = getBal(ACCOUNT_CODES.WASTAGE);
-  const netProfit = grossProfit - operatingExpenses - staffSalariesExpense - wastageExpense;
+  const operatingProfit = grossProfit - operatingExpenses - staffSalariesExpense;
+  const netProfit = operatingProfit - wastageExpense;
 
-  const cash = getBal(ACCOUNT_CODES.CASH);
+  const cash = getBal(ACCOUNT_CODES.CASH) + getBal(ACCOUNT_CODES.CASH_COUNTER);
   const bank = getBal(ACCOUNT_CODES.BANK);
   const jazzcash = getBal(ACCOUNT_CODES.JAZZCASH);
   const easypaisa = getBal(ACCOUNT_CODES.EASYPAISA);
@@ -576,6 +658,7 @@ export function buildFinancialStatements(db: VelvetDatabase) {
   const staffAdvancesAsset = getBal(ACCOUNT_CODES.STAFF_ADVANCE);
   const staffFoodReceivable = getBal(ACCOUNT_CODES.STAFF_FOOD_RECEIVABLE);
   const inventoryAsset = getBal(ACCOUNT_CODES.INVENTORY);
+  const fixedAssets = getBal(ACCOUNT_CODES.EQUIPMENT);
   const totalAssets =
     cash +
     bank +
@@ -585,17 +668,25 @@ export function buildFinancialStatements(db: VelvetDatabase) {
     accountsReceivable +
     staffAdvancesAsset +
     staffFoodReceivable +
-    inventoryAsset;
+    inventoryAsset +
+    fixedAssets;
 
   const accountsPayable = getBal(ACCOUNT_CODES.AP);
   const salariesPayable = getBal(ACCOUNT_CODES.SALARIES_PAYABLE);
+  const taxesPayable = getBal(ACCOUNT_CODES.TAXES_PAYABLE);
+  const shortTermLoans = getBal(ACCOUNT_CODES.SHORT_TERM_LOAN);
   const openingEquity = getBal(ACCOUNT_CODES.EQUITY);
-  const totalLiabilitiesAndEquity = accountsPayable + salariesPayable + openingEquity + netProfit;
+  const retainedEarnings = getBal(ACCOUNT_CODES.RETAINED_EARNINGS);
+  const ownerDrawings = getBal(ACCOUNT_CODES.OWNER_DRAWINGS);
+  const totalEquity = openingEquity + retainedEarnings + netProfit - ownerDrawings;
+  const totalLiabilitiesAndEquity =
+    accountsPayable + salariesPayable + taxesPayable + shortTermLoans + totalEquity;
 
   // Cash flow from journal entries (excluding opening balance)
   const entries = (db.journalEntries || []).filter((j) => j.eventType !== 'OPENING_BALANCE');
   const liquidCodes = new Set<string>([
     ACCOUNT_CODES.CASH,
+    ACCOUNT_CODES.CASH_COUNTER,
     ACCOUNT_CODES.BANK,
     ACCOUNT_CODES.JAZZCASH,
     ACCOUNT_CODES.EASYPAISA,
@@ -617,13 +708,20 @@ export function buildFinancialStatements(db: VelvetDatabase) {
     profitAndLoss: {
       grossSales,
       staffFoodRecovery,
+      otherIncome,
       discounts,
       netSales,
       cogs,
       grossProfit,
       operatingExpenses,
+      rentExpense,
+      utilitiesExpense,
+      maintenanceInternetExpense,
+      marketingPackagingExpense,
+      otherOperatingExpenses,
       staffSalariesExpense,
       wastageExpense,
+      operatingProfit,
       netProfit,
     },
     balanceSheet: {
@@ -637,16 +735,21 @@ export function buildFinancialStatements(db: VelvetDatabase) {
         staffAdvancesAsset,
         staffFoodReceivable,
         inventoryAsset,
+        fixedAssets,
         totalAssets,
       },
       liabilities: {
         accountsPayable,
         salariesPayable,
+        taxesPayable,
+        shortTermLoans,
       },
       equity: {
         openingEquity,
+        retainedEarnings,
+        ownerDrawings,
         currentNetProfit: netProfit,
-        totalEquity: openingEquity + netProfit,
+        totalEquity,
       },
       totalLiabilitiesAndEquity,
       isBalanced: Math.abs(totalAssets - totalLiabilitiesAndEquity) <= 5,

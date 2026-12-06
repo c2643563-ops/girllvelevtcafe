@@ -141,6 +141,9 @@ export interface ExpenseRecord {
   category: string;
   amount: number;
   paymentAccount?: FinanceAccountType;
+  paidTo?: string;
+  referenceNumber?: string;
+  approvalStatus?: 'APPROVED' | 'PENDING';
   notes?: string;
   recordedBy: string;
   createdAt: string;
@@ -272,7 +275,14 @@ export interface CustomerCreditRecord {
   updatedAt: string;
 }
 
-export type AccountCategory = 'ASSET' | 'LIABILITY' | 'EQUITY' | 'INCOME' | 'CONTRA_INCOME' | 'EXPENSE';
+export type AccountCategory =
+  | 'ASSET'
+  | 'LIABILITY'
+  | 'EQUITY'
+  | 'CONTRA_EQUITY'
+  | 'INCOME'
+  | 'CONTRA_INCOME'
+  | 'EXPENSE';
 
 export interface LedgerAccount {
   code: string;
@@ -301,6 +311,11 @@ export type JournalEventType =
   | 'STAFF_ADVANCE'
   | 'STAFF_FOOD_EXPENSE'
   | 'STAFF_SALARY_PAYMENT'
+  | 'OWNER_CAPITAL'
+  | 'OWNER_DRAWING'
+  | 'FIXED_ASSET_PURCHASE'
+  | 'REVERSAL_ADJUSTMENT'
+  | 'TAX_ADJUSTMENT'
   | 'OPENING_BALANCE';
 
 // ============================================================================
@@ -392,12 +407,44 @@ export interface PayrollAuditLog {
 export interface JournalEntry {
   id: string;
   entryNumber: string;
+  voucherNumber?: string;
   eventType: JournalEventType;
   description: string;
   referenceId?: string;
+  paymentMethod?: string;
+  createdBy?: string;
+  status?: 'POSTED' | 'REVERSED';
+  reversedEntryId?: string;
   lines: JournalLine[];
   totalDebit: number;
   totalCredit: number;
+  createdAt: string;
+}
+
+export interface BankReconciliationRecord {
+  id: string;
+  accountCode: string;
+  accountName: string;
+  statementDate: string;
+  systemBalance: number;
+  statementBalance: number;
+  difference: number;
+  status: 'MATCHED' | 'DISCREPANCY';
+  notes?: string;
+  reconciledBy: string;
+  createdAt: string;
+}
+
+export interface FinancialAuditLog {
+  id: string;
+  actorName: string;
+  actorRole: StaffRole;
+  action: string;
+  entityType: string;
+  entityId: string;
+  previousValue?: string;
+  updatedValue?: string;
+  reason?: string;
   createdAt: string;
 }
 
@@ -459,4 +506,8 @@ export interface VelvetDatabase {
   staffLedgerTransactions: StaffLedgerTransaction[];
   monthlyPayrolls: MonthlyPayrollRecord[];
   payrollAuditLogs: PayrollAuditLog[];
+  // Complete Finance & Reconciliation Extensions
+  customExpenseCategories?: string[];
+  bankReconciliations?: BankReconciliationRecord[];
+  financialAuditLogs?: FinancialAuditLog[];
 }

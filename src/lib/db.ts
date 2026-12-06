@@ -428,6 +428,31 @@ function hydrateMissingErpFields(parsed: VelvetDatabase): boolean {
     ensurePayrollAccountsExist(parsed);
   }
 
+  if (!Array.isArray(parsed.customExpenseCategories)) {
+    parsed.customExpenseCategories = [
+      'Rent',
+      'Electricity Bills',
+      'Gas Bills',
+      'Water Bills',
+      'Internet Expenses',
+      'Maintenance',
+      'Marketing',
+      'Packaging Expenses',
+      'Delivery Expenses',
+      'Cleaning Expenses',
+      'Utilities & Operations',
+    ];
+    changed = true;
+  }
+  if (!Array.isArray(parsed.bankReconciliations)) {
+    parsed.bankReconciliations = [];
+    changed = true;
+  }
+  if (!Array.isArray(parsed.financialAuditLogs)) {
+    parsed.financialAuditLogs = [];
+    changed = true;
+  }
+
   return changed;
 }
 
