@@ -37,6 +37,26 @@ interface LiveEODSummary {
   actualCashCounted: number;
   cashDifference: number;
   ordersCount: number;
+  cancellationSummary?: {
+    totalOrdersReceived: number;
+    acceptedOrders: number;
+    completedOrders: number;
+    pendingOrders: number;
+    cancelledOrders: number;
+    cancelledBeforePrep: number;
+    cancelledAfterPrep: number;
+    partiallyCancelledOrders: number;
+    cancellationRequests: number;
+    rejectedCancellationRequests: number;
+    grossOrderValue: number;
+    completedSales: number;
+    cancelledOrderValue: number;
+    totalRefunds: number;
+    cashRefunds: number;
+    cancellationCharges: number;
+    wastageCostDueToCancellation: number;
+    netSalesAfterReturns: number;
+  };
 }
 
 export default function EODReportPage() {
@@ -93,6 +113,24 @@ export default function EODReportPage() {
     } finally {
       setClosing(false);
     }
+  };
+
+  const handleReopenEod = async (reportId: string) => {
+    const reason = window.prompt('Owner/Manager Audit Reason to reopen closed EOD cash report:');
+    if (!reason || !reason.trim()) return;
+    const res = await fetch('/api/erp/eod', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ reportId, reason: reason.trim() }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setMsg(data.error || 'Only Owner/Manager can reopen a closed EOD report.');
+    } else {
+      setMsg(`EOD Report reopened with audit trail.`);
+      await loadEod();
+    }
+    setTimeout(() => setMsg(null), 5000);
   };
 
   const expectedCash = live ? live.expectedCashInHand : 0;
@@ -219,6 +257,85 @@ export default function EODReportPage() {
               </tbody>
             </table>
           </div>
+
+          {live?.cancellationSummary && (
+            <div className="mt-6 rounded-2xl border border-[#C9A227]/35 bg-[#FAF6F0] p-4 dark:bg-[#1A100A]">
+              <h3 className="mb-3 font-serif text-lg font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                Order Cancellation &amp; Refund Reconciliation
+              </h3>
+              <div className="grid gap-4 md:grid-cols-2 text-xs">
+                <div className="space-y-1.5 rounded-xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#24160E]">
+                  <p className="font-bold uppercase tracking-wider text-[#5C3620] dark:text-[#E8D28A]">
+                    Daily Order Summary
+                  </p>
+                  <div className="flex justify-between">
+                    <span>Total Orders Received</span>
+                    <strong>{live.cancellationSummary.totalOrdersReceived}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Completed Orders</span>
+                    <strong className="text-emerald-700 dark:text-emerald-400">
+                      {live.cancellationSummary.completedOrders}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Cancelled Orders (Before Prep)</span>
+                    <strong>{live.cancellationSummary.cancelledBeforePrep}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Cancelled Orders (After Prep)</span>
+                    <strong className="text-amber-700 dark:text-amber-300">
+                      {live.cancellationSummary.cancelledAfterPrep}
+                    </strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Partially Cancelled Orders</span>
+                    <strong>{live.cancellationSummary.partiallyCancelledOrders}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Rejected Cancellation Requests</span>
+                    <strong>{live.cancellationSummary.rejectedCancellationRequests}</strong>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 rounded-xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#24160E]">
+                  <p className="font-bold uppercase tracking-wider text-[#5C3620] dark:text-[#E8D28A]">
+                    Financial Reconciliation Summary
+                  </p>
+                  <div className="flex justify-between">
+                    <span>Gross Order Value</span>
+                    <strong>{formatPKR(live.cancellationSummary.grossOrderValue)}</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Completed Sales</span>
+                    <strong>{formatPKR(live.cancellationSummary.completedSales)}</strong>
+                  </div>
+                  <div className="flex justify-between text-rose-700 dark:text-rose-400">
+                    <span>Cancelled Order Value</span>
+                    <strong>-{formatPKR(live.cancellationSummary.cancelledOrderValue)}</strong>
+                  </div>
+                  <div className="flex justify-between text-rose-700 dark:text-rose-400">
+                    <span>Total Refunds Issued (Cash: {formatPKR(live.cancellationSummary.cashRefunds)})</span>
+                    <strong>-{formatPKR(live.cancellationSummary.totalRefunds)}</strong>
+                  </div>
+                  <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                    <span>Cancellation Charges Retained</span>
+                    <strong>+{formatPKR(live.cancellationSummary.cancellationCharges)}</strong>
+                  </div>
+                  <div className="flex justify-between text-amber-700 dark:text-amber-300">
+                    <span>Wastage Cost due to Cancellation</span>
+                    <strong>{formatPKR(live.cancellationSummary.wastageCostDueToCancellation)}</strong>
+                  </div>
+                  <div className="flex justify-between border-t border-[#E6DAC8] pt-1 font-bold dark:border-[#C9A227]/20">
+                    <span>Net Sales (After Returns)</span>
+                    <span className="text-[#5C3620] dark:text-[#E8D28A]">
+                      {formatPKR(live.cancellationSummary.netSalesAfterReturns)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Counter Cash Close & Archive History */}
@@ -285,13 +402,37 @@ export default function EODReportPage() {
               <div className="space-y-2 max-h-64 overflow-y-auto text-xs">
                 {history.map((h) => (
                   <div key={h.id} className="rounded-xl border border-[#E6DAC8] bg-white p-3 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
-                    <div className="flex justify-between font-bold text-[#3B2314] dark:text-[#FFFDF9]">
-                      <span>{h.businessDate}</span>
+                    <div className="flex items-center justify-between font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+                      <span>
+                        {h.businessDate}{' '}
+                        <span
+                          className={`ml-1 rounded px-1.5 py-0.5 text-[10px] ${
+                            h.status === 'REOPENED'
+                              ? 'bg-amber-100 text-amber-900'
+                              : 'bg-emerald-100 text-emerald-900'
+                          }`}
+                        >
+                          {h.status || 'CLOSED'}
+                        </span>
+                      </span>
                       <span className="text-emerald-700 dark:text-emerald-400">Net: {formatPKR(h.netProfit)}</span>
                     </div>
                     <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">
                       Sales: {formatPKR(h.netSales)} • Cash Diff: {formatPKR(h.cashDifference)} • By {h.closedBy}
                     </p>
+                    {h.status !== 'REOPENED' ? (
+                      <button
+                        type="button"
+                        onClick={() => void handleReopenEod(h.id)}
+                        className="mt-1.5 rounded-lg border border-amber-400 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-900 hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200"
+                      >
+                        Owner/Manager Reopen
+                      </button>
+                    ) : (
+                      <p className="mt-1 text-[10px] text-amber-700 dark:text-amber-300">
+                        Reopened by {h.reopenedBy}: {h.reopenReason}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

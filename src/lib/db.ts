@@ -452,6 +452,14 @@ function hydrateMissingErpFields(parsed: VelvetDatabase): boolean {
     parsed.financialAuditLogs = [];
     changed = true;
   }
+  if (!Array.isArray(parsed.cancellationRequests)) {
+    parsed.cancellationRequests = [];
+    changed = true;
+  }
+  if (!Array.isArray(parsed.refundTransactions)) {
+    parsed.refundTransactions = [];
+    changed = true;
+  }
 
   return changed;
 }
@@ -937,6 +945,38 @@ export function deductPackagingInventory(
   return touched;
 }
 
+export function restorePackagingInventory(
+  db: VelvetDatabase,
+  itemsToRestore: OrderItem[]
+): InventoryItem[] {
+  const now = new Date().toISOString();
+  const touched: InventoryItem[] = [];
+  const addBack = (name: string, amount: number) => {
+    const item = db.inventory.find((i) => i.name.toLowerCase() === name.toLowerCase());
+    if (item && amount > 0) {
+      item.quantity += amount;
+      item.updatedAt = now;
+      touched.push(item);
+    }
+  };
+  for (const item of itemsToRestore) {
+    if (item.packagingType === 'burger') {
+      addBack('Burger boxes', item.quantity);
+      addBack('Tissues', item.quantity);
+    } else if (item.packagingType === 'fries') {
+      addBack('Fries cups/boxes', item.quantity);
+      addBack('Tissues', item.quantity);
+    } else if (item.packagingType === 'drink') {
+      addBack('Cold drink cups', item.quantity);
+      addBack('Cup lids', item.quantity);
+      addBack('Straws', item.quantity);
+    } else {
+      addBack('Tissues', item.quantity);
+    }
+  }
+  return touched;
+}
+
 export function ensureOrderTickets(order: Order): KitchenTicketBatch[] {
   if (!order.kitchenTickets || order.kitchenTickets.length === 0) {
     const t1: KitchenTicketBatch = {
@@ -970,7 +1010,7 @@ export function ensureOrderTickets(order: Order): KitchenTicketBatch[] {
   return order.kitchenTickets;
 }
 
-function deriveOverallOrderStatus(order: Order): OrderStatus {
+export function deriveOverallOrderStatus(order: Order): OrderStatus {
   const tickets = ensureOrderTickets(order);
   const active = tickets.filter((t) => t.status !== 'CANCELLED');
   if (active.length === 0) return 'CANCELLED';

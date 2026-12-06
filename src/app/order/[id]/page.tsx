@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import {
+  AlertTriangle,
   CheckCircle2,
   ChefHat,
   Clock,
@@ -12,8 +13,16 @@ import {
   Sparkles,
   UtensilsCrossed,
   ArrowLeft,
+  X,
+  XCircle,
 } from 'lucide-react';
-import type { Order, OrderItemStatus } from '@/lib/types';
+import type {
+  CancellationReasonCode,
+  Order,
+  OrderCancellationRequest,
+  OrderItem,
+  OrderItemStatus,
+} from '@/lib/types';
 import { getSocket } from '@/lib/socket-client';
 import { formatPKR } from '@/lib/format';
 import { PaymentGatewayPanel } from '@/components/PaymentGatewayPanel';
@@ -49,14 +58,31 @@ export default function OrderTrackerPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [cancelReqs, setCancelReqs] = useState<OrderCancellationRequest[]>([]);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [cancelTargetItem, setCancelTargetItem] = useState<OrderItem | null>(null);
+  const [cancelReason, setCancelReason] = useState<CancellationReasonCode>('CHANGED_MY_MIND');
+  const [cancelDetails, setCancelDetails] = useState('');
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+  const [cancelNotice, setCancelNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/orders/${orderId}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.order) setOrder(d.order);
-      })
-      .finally(() => setLoading(false));
+    const fetchOrderAndCancels = () => {
+      fetch(`/api/orders/${orderId}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.order) setOrder(d.order);
+        })
+        .finally(() => setLoading(false));
+      fetch(`/api/orders/${orderId}/cancel`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => {
+          if (d?.requests) setCancelReqs(d.requests);
+        })
+        .catch(() => {});
+    };
+
+    fetchOrderAndCancels();
 
     const socket = getSocket();
     socket.emit('join:order', orderId);
@@ -73,17 +99,27 @@ export default function OrderTrackerPage() {
       }
     };
 
+    const handleCancelUpdate = (payload: { order?: Order; message?: string }) => {
+      if (payload?.order && payload.order.id === orderId) {
+        setOrder(payload.order);
+        if (payload.message) setCancelNotice(payload.message);
+        fetch(`/api/orders/${orderId}/cancel`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d) => {
+            if (d?.requests) setCancelReqs(d.requests);
+          })
+          .catch(() => {});
+      }
+    };
+
     socket.on('order:updated', handleUpdate);
     socket.on('order:items-added', handleItemsAdded);
+    socket.on('order:cancellation-requested', handleCancelUpdate);
+    socket.on('order:cancellation-resolved', handleCancelUpdate);
 
     const poll = setInterval(() => {
       if (!socket.connected) {
-        fetch(`/api/orders/${orderId}`)
-          .then((r) => (r.ok ? r.json() : null))
-          .then((d) => {
-            if (d?.order) setOrder(d.order);
-          })
-          .catch(() => {});
+        fetchOrderAndCancels();
       }
     }, 3000);
 
@@ -91,6 +127,8 @@ export default function OrderTrackerPage() {
       clearInterval(poll);
       socket.off('order:updated', handleUpdate);
       socket.off('order:items-added', handleItemsAdded);
+      socket.off('order:cancellation-requested', handleCancelUpdate);
+      socket.off('order:cancellation-resolved', handleCancelUpdate);
     };
   }, [orderId]);
 
@@ -137,6 +175,49 @@ export default function OrderTrackerPage() {
       : 0;
   const remainingBalance = Math.max(0, order.total - paidAmount);
   const canAddMoreItems = order.status !== 'CANCELLED' && !order.isSettledClosed;
+  const activeItemsCount = order.items.filter((i) => i.itemStatus !== 'CANCELLED').length;
+  const canRequestCancel =
+    order.status !== 'CANCELLED' &&
+    order.status !== 'COMPLETED' &&
+    order.cancellationStatus !== 'CANCELLATION_REQUESTED';
+  const latestCancelReq = cancelReqs[0] || null;
+
+  const submitCancelRequest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCancelSubmitting(true);
+    try {
+      const res = await fetch(`/api/orders/${order.id}/cancel`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scope: cancelTargetItem ? 'ITEM_LEVEL' : 'FULL_ORDER',
+          targetItemId: cancelTargetItem?.id,
+          reasonCode: cancelReason,
+          reasonDetails: cancelDetails.trim() || undefined,
+          customerName: order.customerName,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setCancelNotice(data.error || 'Could not submit cancellation request.');
+      } else {
+        if (data.order) setOrder(data.order);
+        if (data.request) setCancelReqs((prev) => [data.request, ...prev]);
+        setCancelNotice(
+          data.autoApproved
+            ? 'Your order has been cancelled immediately before preparation.'
+            : order.status === 'PREPARING'
+            ? 'Your order is already being prepared. Cancellation request sent for staff approval.'
+            : 'Cancellation request sent to Cashier & Kitchen for quick approval.'
+        );
+      }
+      setCancelModalOpen(false);
+      setCancelTargetItem(null);
+      setCancelDetails('');
+    } finally {
+      setCancelSubmitting(false);
+    }
+  };
 
   // Group items by batch / kitchen ticket
   const batches = Array.from(
@@ -178,12 +259,30 @@ export default function OrderTrackerPage() {
         <div className="rounded-3xl border border-[#C9A227]/40 bg-gradient-to-br from-[#3B2314] to-[#5C3620] p-6 text-[#FFFDF9] shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#24140B]">
-                <UtensilsCrossed className="h-3 w-3" />
-                TABLE {order.tableNumber} • {order.orderNumber}
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C9A227] px-3 py-0.5 text-[11px] font-bold text-[#24140B]">
+                  <UtensilsCrossed className="h-3 w-3" />
+                  TABLE {order.tableNumber} • {order.orderNumber}
+                </span>
+                {canRequestCancel && (
+                  <button
+                    onClick={() => {
+                      setCancelTargetItem(null);
+                      setCancelModalOpen(true);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-rose-300/60 bg-rose-900/50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-100 hover:bg-rose-800 transition"
+                  >
+                    <XCircle className="h-3 w-3" />
+                    Cancel Order
+                  </button>
+                )}
+              </div>
               <h1 className="mt-2 font-serif text-2xl font-bold sm:text-3xl">
-                {order.status === 'COMPLETED' || order.status === 'READY'
+                {order.status === 'CANCELLED'
+                  ? 'Order Cancelled'
+                  : order.cancellationStatus === 'CANCELLATION_REQUESTED'
+                  ? 'Cancellation Request Pending Review'
+                  : order.status === 'COMPLETED' || order.status === 'READY'
                   ? 'Your Cafe Time Order is Ready!'
                   : order.status === 'PREPARING'
                   ? 'Kitchen is Preparing Your Meal'
@@ -242,6 +341,37 @@ export default function OrderTrackerPage() {
               );
             })}
           </div>
+
+          {/* Live Cancellation Status Banner */}
+          {(cancelNotice || order.cancellationStatus === 'CANCELLATION_REQUESTED' || order.status === 'CANCELLED' || latestCancelReq?.status === 'REJECTED') && (
+            <div
+              className={`mt-4 rounded-2xl border p-3.5 text-xs ${
+                order.status === 'CANCELLED'
+                  ? 'border-rose-300/50 bg-rose-950/60 text-rose-100'
+                  : order.cancellationStatus === 'CANCELLATION_REQUESTED'
+                  ? 'border-amber-300/60 bg-amber-950/50 text-amber-100'
+                  : 'border-white/25 bg-black/25 text-[#EFE3D8]'
+              }`}
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-[#E8D28A]" />
+                <div className="space-y-1">
+                  <p className="font-bold">
+                    {order.status === 'CANCELLED'
+                      ? `Order Cancelled${order.refundedAmount ? ` • Refunded: ${formatPKR(order.refundedAmount)}` : ''}`
+                      : order.cancellationStatus === 'CANCELLATION_REQUESTED'
+                      ? 'Cancellation Requested — Waiting for Kitchen & Manager/Cashier Approval'
+                      : latestCancelReq?.status === 'REJECTED'
+                      ? `Cancellation Request Rejected: ${latestCancelReq.rejectionReason || 'Preparation advanced'}`
+                      : cancelNotice}
+                  </p>
+                  {cancelNotice && order.cancellationStatus !== 'CANCELLATION_REQUESTED' && (
+                    <p className="opacity-90">{cancelNotice}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Prominent + Add More Items Action */}
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E8D28A]/30 bg-black/20 p-4">
@@ -350,9 +480,22 @@ export default function OrderTrackerPage() {
                               </p>
                             )}
                           </div>
-                          <span className="font-bold text-[#3B2314] dark:text-[#E8D28A]">
-                            {formatPKR(item.price * item.quantity)}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            {canRequestCancel && activeItemsCount > 1 && item.itemStatus !== 'CANCELLED' && (
+                              <button
+                                onClick={() => {
+                                  setCancelTargetItem(item);
+                                  setCancelModalOpen(true);
+                                }}
+                                className="rounded-lg border border-rose-300 bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-800 hover:bg-rose-100 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
+                              >
+                                Cancel Item
+                              </button>
+                            )}
+                            <span className="font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                              {formatPKR(item.price * item.quantity)}
+                            </span>
+                          </div>
                         </div>
                       );
                     })}
@@ -390,6 +533,117 @@ export default function OrderTrackerPage() {
         order={showReceipt ? order : null}
         onClose={() => setShowReceipt(false)}
       />
+
+      {/* Cancellation Confirmation Popup */}
+      {cancelModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-[#C9A227]/45 bg-[#FFFDF9] p-6 text-[#24140B] shadow-2xl dark:bg-[#24160E] dark:text-[#FAF6F0]">
+            <div className="mb-3 flex items-center justify-between border-b border-[#E5DAC8] pb-3 dark:border-[#C9A227]/25">
+              <div className="flex items-center gap-2">
+                <XCircle className="h-5 w-5 text-rose-600 dark:text-rose-400" />
+                <h3 className="font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+                  {cancelTargetItem ? `Cancel Item: ${cancelTargetItem.name}?` : 'Cancel Your Order?'}
+                </h3>
+              </div>
+              <button
+                onClick={() => {
+                  setCancelModalOpen(false);
+                  setCancelTargetItem(null);
+                }}
+                className="rounded-lg p-1 hover:bg-black/10 dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="text-xs leading-relaxed text-[#6E5648] dark:text-[#CFC0B5]">
+              Are you sure you want to cancel this {cancelTargetItem ? 'item' : 'order'}? Your cancellation
+              request will be processed according to the current kitchen preparation status.
+            </p>
+
+            {order.status === 'PREPARING' && (
+              <div className="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-[11px] font-semibold text-amber-950 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-100">
+                Your order is already being prepared. Cancellation requires staff approval.
+              </div>
+            )}
+
+            <div className="mt-3 grid grid-cols-2 gap-2 rounded-2xl bg-[#FAF6F0] p-3 text-xs dark:bg-[#1A100A]">
+              <div>
+                <p className="text-[10px] text-[#6E5648] dark:text-[#CFC0B5]">Order Number</p>
+                <p className="font-mono font-bold">{order.orderNumber}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-[#6E5648] dark:text-[#CFC0B5]">Table Number</p>
+                <p className="font-bold">Table {order.tableNumber}</p>
+              </div>
+              <div>
+                <p className="text-[10px] text-[#6E5648] dark:text-[#CFC0B5]">
+                  {cancelTargetItem ? 'Item Amount' : 'Total Order Amount'}
+                </p>
+                <p className="font-bold text-[#5C3620] dark:text-[#E8D28A]">
+                  {formatPKR(
+                    cancelTargetItem
+                      ? cancelTargetItem.price * cancelTargetItem.quantity
+                      : order.total
+                  )}
+                </p>
+              </div>
+              <div>
+                <p className="text-[10px] text-[#6E5648] dark:text-[#CFC0B5]">Current Status</p>
+                <p className="font-bold">{order.status}</p>
+              </div>
+            </div>
+
+            <form onSubmit={submitCancelRequest} className="mt-4 space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                  Cancellation Reason
+                </label>
+                <select
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value as CancellationReasonCode)}
+                  className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 font-semibold text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
+                >
+                  <option value="ORDERED_BY_MISTAKE">Ordered by Mistake</option>
+                  <option value="CHANGED_MY_MIND">Changed My Mind</option>
+                  <option value="ORDERED_WRONG_ITEMS">Ordered Wrong Items</option>
+                  <option value="LONG_WAITING_TIME">Long Waiting Time</option>
+                  <option value="DUPLICATE_ORDER">Duplicate Order</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </div>
+
+              <textarea
+                rows={2}
+                value={cancelDetails}
+                onChange={(e) => setCancelDetails(e.target.value)}
+                placeholder="Additional note (optional)..."
+                className="w-full rounded-xl border border-[#D8CCBA] bg-white px-3 py-2 text-[#24140B] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
+              />
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCancelModalOpen(false);
+                    setCancelTargetItem(null);
+                  }}
+                  className="rounded-xl border border-[#D8CCBA] bg-white py-2.5 font-bold text-[#3B2314] hover:bg-[#FAF6F0] dark:border-[#C9A227]/35 dark:bg-[#1A100A] dark:text-[#FAF6F0]"
+                >
+                  Keep My Order
+                </button>
+                <button
+                  type="submit"
+                  disabled={cancelSubmitting}
+                  className="rounded-xl bg-rose-700 py-2.5 font-bold text-white hover:bg-rose-800 disabled:opacity-60"
+                >
+                  {cancelSubmitting ? 'Submitting...' : 'Confirm Cancellation'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

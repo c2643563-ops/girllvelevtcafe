@@ -40,6 +40,7 @@ export const ACCOUNT_CODES = {
   AP: '2001',
   SALARIES_PAYABLE: '2100',
   TAXES_PAYABLE: '2200',
+  REFUND_PAYABLE: '2250',
   SHORT_TERM_LOAN: '2300',
   EQUITY: '3001',
   OWNER_DRAWINGS: '3010',
@@ -50,6 +51,7 @@ export const ACCOUNT_CODES = {
   SALES_RETURNS: '4015',
   STAFF_FOOD_RECOVERY: '4020',
   OTHER_INCOME: '4030',
+  CANCELLATION_FEE: '4040',
   COGS: '5001',
   OP_EXPENSE: '5100',
   RENT_EXPENSE: '5110',
@@ -76,6 +78,7 @@ export function createDefaultAccounts(): LedgerAccount[] {
     { code: '2001', name: 'Accounts Payable (Supplier Udhaar)', category: 'LIABILITY', balance: 0 },
     { code: '2100', name: 'Salaries Payable', category: 'LIABILITY', balance: 0 },
     { code: '2200', name: 'Taxes Payable', category: 'LIABILITY', balance: 0 },
+    { code: '2250', name: 'Customer Advance / Refund Clearing', category: 'LIABILITY', balance: 0 },
     { code: '2300', name: 'Short-Term Loans', category: 'LIABILITY', balance: 0 },
     { code: '3001', name: 'Owner Capital & Opening Equity', category: 'EQUITY', balance: 0 },
     { code: '3010', name: 'Owner Drawings (Withdrawals)', category: 'CONTRA_EQUITY', balance: 0 },
@@ -86,6 +89,7 @@ export function createDefaultAccounts(): LedgerAccount[] {
     { code: '4015', name: 'Sales Returns & Refunds', category: 'CONTRA_INCOME', balance: 0 },
     { code: '4020', name: 'Staff Food Recovery Income', category: 'INCOME', balance: 0 },
     { code: '4030', name: 'Other Income & Catering', category: 'INCOME', balance: 0 },
+    { code: '4040', name: 'Cancellation Fee Income', category: 'INCOME', balance: 0 },
     { code: '5001', name: 'Cost of Goods Sold (COGS)', category: 'EXPENSE', balance: 0 },
     { code: '5100', name: 'Other Operating & Cleaning Expenses', category: 'EXPENSE', balance: 0 },
     { code: '5110', name: 'Rent Expense', category: 'EXPENSE', balance: 0 },
@@ -628,7 +632,7 @@ export function buildFinancialStatements(db: VelvetDatabase) {
 
   const grossSales = getBal(ACCOUNT_CODES.SALES) + getBal(ACCOUNT_CODES.BEVERAGE_SALES);
   const staffFoodRecovery = getBal(ACCOUNT_CODES.STAFF_FOOD_RECOVERY);
-  const otherIncome = getBal(ACCOUNT_CODES.OTHER_INCOME);
+  const otherIncome = getBal(ACCOUNT_CODES.OTHER_INCOME) + getBal(ACCOUNT_CODES.CANCELLATION_FEE);
   const discounts = getBal(ACCOUNT_CODES.DISCOUNTS) + getBal(ACCOUNT_CODES.SALES_RETURNS);
   const netSales = grossSales + staffFoodRecovery + otherIncome - discounts;
   const cogs = getBal(ACCOUNT_CODES.COGS);
@@ -673,7 +677,7 @@ export function buildFinancialStatements(db: VelvetDatabase) {
 
   const accountsPayable = getBal(ACCOUNT_CODES.AP);
   const salariesPayable = getBal(ACCOUNT_CODES.SALARIES_PAYABLE);
-  const taxesPayable = getBal(ACCOUNT_CODES.TAXES_PAYABLE);
+  const taxesPayable = getBal(ACCOUNT_CODES.TAXES_PAYABLE) + getBal(ACCOUNT_CODES.REFUND_PAYABLE);
   const shortTermLoans = getBal(ACCOUNT_CODES.SHORT_TERM_LOAN);
   const openingEquity = getBal(ACCOUNT_CODES.EQUITY);
   const retainedEarnings = getBal(ACCOUNT_CODES.RETAINED_EARNINGS);
@@ -767,10 +771,31 @@ export function computeLiveEODSummary(db: VelvetDatabase, targetDate?: string, a
   const businessDate = targetDate || new Date().toISOString().slice(0, 10);
   const isSameDay = (iso?: string | null) => Boolean(iso && iso.slice(0, 10) === businessDate);
 
-  const dayOrders = (db.orders || []).filter((o) => isSameDay(o.createdAt) && o.status !== 'CANCELLED');
+  const allDayOrders = (db.orders || []).filter((o) => isSameDay(o.createdAt));
+  const dayOrders = allDayOrders.filter((o) => o.status !== 'CANCELLED');
+  const cancelledDayOrders = allDayOrders.filter((o) => o.status === 'CANCELLED');
+
+  const dayCancelReqs = (db.cancellationRequests || []).filter((r) => isSameDay(r.requestedAt));
+  const dayApprovedCancels = (db.cancellationRequests || []).filter(
+    (r) => r.status === 'APPROVED' && isSameDay(r.reviewedAt || r.requestedAt)
+  );
+  const dayRejectedCancels = dayCancelReqs.filter((r) => r.status === 'REJECTED');
+  const dayRefunds = (db.refundTransactions || []).filter((rf) => isSameDay(rf.createdAt));
+
+  const cancelledOrderValue =
+    cancelledDayOrders.reduce((s, o) => s + (o.cancelledAmount || o.total), 0) +
+    dayOrders.reduce((s, o) => s + (o.cancelledAmount || 0), 0);
+  const totalRefunds = dayRefunds.reduce((s, rf) => s + rf.amount, 0);
+  const cashRefunds = dayRefunds
+    .filter((rf) => rf.method === 'CASH')
+    .reduce((s, rf) => s + rf.amount, 0);
+  const cancellationCharges = dayApprovedCancels.reduce((s, r) => s + (r.cancellationCharge || 0), 0);
+
+  const completedSales = dayOrders.reduce((s, o) => s + o.total, 0);
+  const grossOrderValue = completedSales + cancelledOrderValue;
   const grossSales = dayOrders.reduce((s, o) => s + (o.subtotal || o.total), 0);
   const discounts = dayOrders.reduce((s, o) => s + (o.discount || 0), 0);
-  const netSales = dayOrders.reduce((s, o) => s + o.total, 0);
+  const netSales = Math.max(0, completedSales - totalRefunds + cancellationCharges);
 
   let cashSales = 0;
   let jazzcash = 0;
@@ -821,11 +846,13 @@ export function computeLiveEODSummary(db: VelvetDatabase, targetDate?: string, a
     if (typeof o.cogs === 'number' && o.cogs > 0) return s + o.cogs;
     return (
       s +
-      o.items.reduce((isum, item) => {
-        const rec = (db.recipes || []).find((r) => r.menuItemId === item.menuItemId);
-        const mi = (db.menuItems || []).find((m) => m.id === item.menuItemId);
-        return isum + computeRecipeCost(rec, db.rawMaterials || [], mi).totalCost * item.quantity;
-      }, 0)
+      o.items
+        .filter((item) => item.itemStatus !== 'CANCELLED')
+        .reduce((isum, item) => {
+          const rec = (db.recipes || []).find((r) => r.menuItemId === item.menuItemId);
+          const mi = (db.menuItems || []).find((m) => m.id === item.menuItemId);
+          return isum + computeRecipeCost(rec, db.rawMaterials || [], mi).totalCost * item.quantity;
+        }, 0)
     );
   }, 0);
 
@@ -846,7 +873,7 @@ export function computeLiveEODSummary(db: VelvetDatabase, targetDate?: string, a
 
   const openingCash = db.openingCashFloat ?? 25000;
   const expectedCashInHand =
-    openingCash + cashSales + cashCreditCollected - cashExpenses - cashPurchases - cashSupPays;
+    openingCash + cashSales + cashCreditCollected - cashExpenses - cashPurchases - cashSupPays - cashRefunds;
   const actualCashCounted =
     typeof actualCashInput === 'number' ? actualCashInput : expectedCashInHand;
   const cashDifference = actualCashCounted - expectedCashInHand;
@@ -872,5 +899,33 @@ export function computeLiveEODSummary(db: VelvetDatabase, targetDate?: string, a
     actualCashCounted,
     cashDifference,
     ordersCount: dayOrders.length,
+    cancellationSummary: {
+      totalOrdersReceived: allDayOrders.length,
+      acceptedOrders: allDayOrders.filter((o) => o.status !== 'PENDING' && o.status !== 'CANCELLED').length,
+      completedOrders: dayOrders.filter((o) => o.status === 'COMPLETED').length,
+      pendingOrders: dayOrders.filter((o) => o.status === 'PENDING' || o.status === 'PREPARING' || o.status === 'READY').length,
+      cancelledOrders: cancelledDayOrders.length,
+      cancelledBeforePrep: dayApprovedCancels.filter(
+        (r) => r.scope === 'FULL_ORDER' && r.kitchenPrepStatus === 'NOT_STARTED'
+      ).length,
+      cancelledAfterPrep: dayApprovedCancels.filter(
+        (r) => r.scope === 'FULL_ORDER' && r.kitchenPrepStatus === 'ALREADY_STARTED'
+      ).length,
+      partiallyCancelledOrders: dayOrders.filter((o) =>
+        o.items.some((i) => i.itemStatus === 'CANCELLED')
+      ).length,
+      cancellationRequests: dayCancelReqs.length,
+      rejectedCancellationRequests: dayRejectedCancels.length,
+      grossOrderValue,
+      completedSales,
+      cancelledOrderValue,
+      totalRefunds,
+      cashRefunds,
+      cancellationCharges,
+      wastageCostDueToCancellation: dayWastage
+        .filter((w) => (w.notes || '').toLowerCase().includes('cancelled'))
+        .reduce((s, w) => s + w.totalLoss, 0),
+      netSalesAfterReturns: netSales,
+    },
   };
 }

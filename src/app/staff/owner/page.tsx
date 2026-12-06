@@ -13,11 +13,30 @@ import {
   TrendingUp,
   Truck,
   Users,
+  XCircle,
 } from 'lucide-react';
 import { StaffShell } from '@/components/StaffShell';
 import { getSocket } from '@/lib/socket-client';
 import { formatPKR, formatPaymentMethod } from '@/lib/format';
-import type { InventoryItem, PaymentRecord } from '@/lib/types';
+import type { DateFilterKey } from '@/lib/finance-engine';
+import type { InventoryItem, OrderCancellationRequest, PaymentRecord } from '@/lib/types';
+
+interface CancellationAnalyticsPayload {
+  range: { key: DateFilterKey; label: string; startDate: string; endDate: string };
+  totalOrdersInRange: number;
+  totalCancelledOrders: number;
+  totalCancelledValue: number;
+  cancellationPercentage: number;
+  totalRefundedAmount: number;
+  totalCancellationCharges: number;
+  wastageDueToCancellation: number;
+  mostCancelledProducts: { name: string; count: number; value: number }[];
+  mostCommonReasons: { reason: string; count: number }[];
+  byTimeOfDay: { slot: string; count: number }[];
+  byStaff: { staff: string; count: number }[];
+  monthlyTrend: { month: string; count: number; value: number }[];
+  requests: OrderCancellationRequest[];
+}
 
 interface AnalyticsData {
   totalRevenue: number;
@@ -49,13 +68,29 @@ interface AnalyticsData {
 
 export default function OwnerDashboardPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
+  const [cancelRange, setCancelRange] = useState<DateFilterKey>('THIS_MONTH');
+  const [customStart, setCustomStart] = useState(() => new Date().toISOString().slice(0, 10));
+  const [customEnd, setCustomEnd] = useState(() => new Date().toISOString().slice(0, 10));
+  const [cancelAnalytics, setCancelAnalytics] = useState<CancellationAnalyticsPayload | null>(null);
 
   const loadAnalytics = useCallback(async () => {
-    const res = await fetch('/api/analytics');
+    const q = new URLSearchParams({ range: cancelRange });
+    if (cancelRange === 'CUSTOM') {
+      q.set('startDate', customStart);
+      q.set('endDate', customEnd);
+    }
+    const [res, canRes] = await Promise.all([
+      fetch('/api/analytics'),
+      fetch(`/api/cancellations?${q.toString()}`),
+    ]);
     if (res.ok) {
       setData(await res.json());
     }
-  }, []);
+    if (canRes.ok) {
+      const cd = await canRes.json();
+      setCancelAnalytics(cd.analytics || null);
+    }
+  }, [cancelRange, customEnd, customStart]);
 
   useEffect(() => {
     void loadAnalytics();
@@ -66,11 +101,15 @@ export default function OwnerDashboardPage() {
     socket.on('order:updated', refresh);
     socket.on('payment:completed', refresh);
     socket.on('inventory:updated', refresh);
+    socket.on('order:cancellation-requested', refresh);
+    socket.on('order:cancellation-resolved', refresh);
     return () => {
       socket.off('order:created', refresh);
       socket.off('order:updated', refresh);
       socket.off('payment:completed', refresh);
       socket.off('inventory:updated', refresh);
+      socket.off('order:cancellation-requested', refresh);
+      socket.off('order:cancellation-resolved', refresh);
     };
   }, [loadAnalytics]);
 
@@ -289,6 +328,173 @@ export default function OwnerDashboardPage() {
                 </div>
               )}
             </div>
+          </div>
+
+          {/* Order Cancellation & Refund Analytics Dashboard */}
+          <div className="rounded-3xl border border-[#C9A227]/40 bg-[#FFFDF9] p-6 shadow-sm dark:bg-[#24160E]">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DAC8] pb-3 dark:border-[#C9A227]/20">
+              <div>
+                <h2 className="flex items-center gap-2 font-serif text-xl font-bold text-[#3B2314] dark:text-[#FFFDF9]">
+                  <XCircle className="h-5 w-5 text-rose-600" />
+                  Order Cancellation &amp; Wastage Analytics
+                </h2>
+                <p className="text-xs text-[#6E5648] dark:text-[#CFC0B5]">
+                  Track cancelled order value, refunds, wastage loss, top reasons, and shift/time patterns
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                {(
+                  [
+                    ['TODAY', 'Today'],
+                    ['YESTERDAY', 'Yesterday'],
+                    ['THIS_WEEK', 'This Week'],
+                    ['THIS_MONTH', 'This Month'],
+                    ['PREVIOUS_MONTH', 'Previous Month'],
+                    ['THIS_YEAR', 'This Year'],
+                    ['CUSTOM', 'Custom Range'],
+                  ] as [DateFilterKey, string][]
+                ).map(([key, label]) => (
+                  <button
+                    key={key}
+                    onClick={() => setCancelRange(key)}
+                    className={`rounded-xl px-3 py-1.5 font-bold transition ${
+                      cancelRange === key
+                        ? 'bg-[#5C3620] text-[#E8D28A]'
+                        : 'border border-[#D8CCBA] bg-white text-[#3B2314] hover:bg-[#FAF6F0] dark:border-[#C9A227]/30 dark:bg-[#1A100A] dark:text-[#FAF6F0]'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {cancelRange === 'CUSTOM' && (
+              <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
+                <input
+                  type="date"
+                  value={customStart}
+                  onChange={(e) => setCustomStart(e.target.value)}
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-1.5 font-bold text-[#111111]"
+                />
+                <span>to</span>
+                <input
+                  type="date"
+                  value={customEnd}
+                  onChange={(e) => setCustomEnd(e.target.value)}
+                  className="rounded-xl border border-[#D8CCBA] bg-white px-3 py-1.5 font-bold text-[#111111]"
+                />
+              </div>
+            )}
+
+            {cancelAnalytics && (
+              <div className="space-y-5">
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Cancelled Orders</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-rose-700 dark:text-rose-400">
+                      {cancelAnalytics.totalCancelledOrders} / {cancelAnalytics.totalOrdersInRange}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Cancellation Rate</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                      {cancelAnalytics.cancellationPercentage}%
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Cancelled Value</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-rose-700 dark:text-rose-400">
+                      {formatPKR(cancelAnalytics.totalCancelledValue)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Total Refunded</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-[#5C3620] dark:text-[#E8D28A]">
+                      {formatPKR(cancelAnalytics.totalRefundedAmount)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Cancel Fees Retained</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-emerald-700 dark:text-emerald-400">
+                      {formatPKR(cancelAnalytics.totalCancellationCharges)}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-3.5 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <p className="text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">Wastage Loss</p>
+                    <p className="mt-1 font-serif text-xl font-bold text-amber-700 dark:text-amber-300">
+                      {formatPKR(cancelAnalytics.wastageDueToCancellation)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-3 text-xs">
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-4 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <h3 className="mb-2 font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                      Most Cancelled Items
+                    </h3>
+                    {cancelAnalytics.mostCancelledProducts.length === 0 ? (
+                      <p className="text-[#6E5648] dark:text-[#CFC0B5]">No cancelled items in period.</p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {cancelAnalytics.mostCancelledProducts.map((p) => (
+                          <div key={p.name} className="flex justify-between">
+                            <span>{p.name} ({p.count}x)</span>
+                            <strong>{formatPKR(p.value)}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-4 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <h3 className="mb-2 font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                      Most Common Reasons
+                    </h3>
+                    {cancelAnalytics.mostCommonReasons.length === 0 ? (
+                      <p className="text-[#6E5648] dark:text-[#CFC0B5]">No reasons recorded in period.</p>
+                    ) : (
+                      <div className="space-y-1.5">
+                        {cancelAnalytics.mostCommonReasons.map((r) => (
+                          <div key={r.reason} className="flex justify-between">
+                            <span>{r.reason}</span>
+                            <strong>{r.count}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="rounded-2xl border border-[#E6DAC8] bg-white p-4 dark:border-[#C9A227]/20 dark:bg-[#1A100A]">
+                    <h3 className="mb-2 font-bold text-[#3B2314] dark:text-[#E8D28A]">
+                      By Time of Day &amp; Staff
+                    </h3>
+                    <div className="space-y-1">
+                      {cancelAnalytics.byTimeOfDay.map((t) => (
+                        <div key={t.slot} className="flex justify-between">
+                          <span>{t.slot}</span>
+                          <strong>{t.count}</strong>
+                        </div>
+                      ))}
+                    </div>
+                    {cancelAnalytics.byStaff.length > 0 && (
+                      <div className="mt-3 border-t border-[#E6DAC8] pt-2 dark:border-[#C9A227]/20">
+                        <p className="mb-1 font-bold text-[11px] text-[#6E5648] dark:text-[#CFC0B5]">
+                          Reviewed By Staff
+                        </p>
+                        {cancelAnalytics.byStaff.map((s) => (
+                          <div key={s.staff} className="flex justify-between">
+                            <span>{s.staff}</span>
+                            <strong>{s.count}</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

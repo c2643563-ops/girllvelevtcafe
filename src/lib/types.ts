@@ -42,9 +42,89 @@ export interface MenuItem {
 
 export type OrderStatus = 'PENDING' | 'PREPARING' | 'READY' | 'COMPLETED' | 'CANCELLED';
 export type OrderItemStatus = 'PENDING' | 'PREPARING' | 'READY' | 'SERVED' | 'CANCELLED';
-export type PaymentStatus = 'UNPAID' | 'PENDING_VERIFICATION' | 'PARTIAL' | 'PAID' | 'CREDIT';
+export type PaymentStatus = 'UNPAID' | 'PENDING_VERIFICATION' | 'PARTIAL' | 'PAID' | 'CREDIT' | 'REFUNDED';
 export type PaymentMethod = 'CASH' | 'EASYPAISA' | 'JAZZCASH' | 'BANK_TRANSFER' | 'CREDIT';
 export type OrderType = 'DINE_IN' | 'TAKEAWAY';
+
+export type CancellationReasonCode =
+  | 'ORDERED_BY_MISTAKE'
+  | 'CHANGED_MY_MIND'
+  | 'ORDERED_WRONG_ITEMS'
+  | 'LONG_WAITING_TIME'
+  | 'DUPLICATE_ORDER'
+  | 'OTHER';
+
+export type KitchenPrepVerification = 'UNKNOWN' | 'NOT_STARTED' | 'ALREADY_STARTED';
+export type CancellationWorkflowStatus =
+  | 'NONE'
+  | 'CANCELLATION_REQUESTED'
+  | 'APPROVED'
+  | 'REJECTED';
+
+export interface OrderStatusHistoryEntry {
+  id: string;
+  orderId: string;
+  fromStatus: string;
+  toStatus: string;
+  actor: string;
+  note?: string;
+  createdAt: string;
+}
+
+export interface OrderCancellationRequest {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  tableNumber: number;
+  scope: 'FULL_ORDER' | 'ITEM_LEVEL';
+  targetItemId?: string;
+  targetItemName?: string;
+  targetQuantity?: number;
+  reasonCode: CancellationReasonCode;
+  reasonLabel: string;
+  reasonDetails?: string;
+  requestedBy: string;
+  requestedByType: 'CUSTOMER' | 'STAFF';
+  requestedAt: string;
+  orderStatusAtRequest: OrderStatus;
+  kitchenPrepStatus: KitchenPrepVerification;
+  kitchenConfirmedBy?: string;
+  kitchenConfirmedAt?: string;
+  kitchenNotes?: string;
+  itemsPreparedNames: string[];
+  itemsNotPreparedNames: string[];
+  status: 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED';
+  reviewedBy?: string;
+  reviewedRole?: StaffRole;
+  reviewedAt?: string;
+  rejectionReason?: string;
+  originalOrderAmount: number;
+  cancelledAmount: number;
+  paidBeforeCancel: number;
+  refundAmount: number;
+  cancellationCharge: number;
+  refundMethod?: FinanceAccountType | PaymentMethod;
+  refundReference?: string;
+  inventoryAction: 'RELEASED_TO_STOCK' | 'CONSUMED_NO_RESTORE' | 'RECORDED_AS_WASTAGE' | 'NONE';
+  wastageLossAmount: number;
+  accountingEntryId?: string;
+  refundEntryId?: string;
+}
+
+export interface RefundTransaction {
+  id: string;
+  cancellationRequestId: string;
+  orderId: string;
+  orderNumber: string;
+  tableNumber: number;
+  amount: number;
+  cancellationCharge: number;
+  method: FinanceAccountType | PaymentMethod;
+  referenceId: string;
+  processedBy: string;
+  notes?: string;
+  createdAt: string;
+}
 
 export interface OrderItem {
   id: string;
@@ -104,6 +184,12 @@ export interface Order {
   isSettledClosed?: boolean;
   kitchenTickets?: KitchenTicketBatch[];
   modificationHistory?: OrderModificationRecord[];
+  cancellationStatus?: CancellationWorkflowStatus;
+  activeCancellationRequestId?: string;
+  cancelledAmount?: number;
+  refundedAmount?: number;
+  cancellationCharge?: number;
+  statusHistory?: OrderStatusHistoryEntry[];
   createdAt: string;
   updatedAt: string;
 }
@@ -315,6 +401,9 @@ export type JournalEventType =
   | 'OWNER_DRAWING'
   | 'FIXED_ASSET_PURCHASE'
   | 'REVERSAL_ADJUSTMENT'
+  | 'ORDER_CANCELLATION_REVERSAL'
+  | 'ORDER_REFUND'
+  | 'CANCELLATION_FEE_INCOME'
   | 'TAX_ADJUSTMENT'
   | 'OPENING_BALANCE';
 
@@ -478,6 +567,10 @@ export interface EODReportRecord {
   closedBy: string;
   notes?: string;
   closedAt: string;
+  status?: 'CLOSED' | 'REOPENED';
+  reopenedBy?: string;
+  reopenedAt?: string;
+  reopenReason?: string;
 }
 
 export interface VelvetDatabase {
@@ -510,4 +603,7 @@ export interface VelvetDatabase {
   customExpenseCategories?: string[];
   bankReconciliations?: BankReconciliationRecord[];
   financialAuditLogs?: FinancialAuditLog[];
+  // Smart Order Cancellation & Refund Extensions
+  cancellationRequests?: OrderCancellationRequest[];
+  refundTransactions?: RefundTransaction[];
 }

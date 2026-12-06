@@ -37,6 +37,7 @@ export async function GET() {
   const itemSalesMap = new Map<string, { name: string; count: number; revenue: number }>();
   for (const ord of validOrders) {
     for (const item of ord.items) {
+      if (item.itemStatus === 'CANCELLED') continue;
       const existing = itemSalesMap.get(item.name) || { name: item.name, count: 0, revenue: 0 };
       existing.count += item.quantity;
       existing.revenue += item.price * item.quantity;

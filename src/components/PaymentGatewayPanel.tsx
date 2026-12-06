@@ -113,6 +113,23 @@ export function PaymentGatewayPanel({ order, onPaymentComplete }: PaymentGateway
       : 0;
   const remainingDue = Math.max(0, order.total - paidSoFar);
 
+  if (order.status === 'CANCELLED') {
+    return (
+      <div className="rounded-2xl border-2 border-rose-500/40 bg-rose-50 p-6 text-center shadow-sm dark:bg-rose-950/40 dark:text-rose-100">
+        <h3 className="font-serif text-xl font-bold text-rose-900 dark:text-rose-200">
+          Order Cancelled
+        </h3>
+        <p className="mt-1 text-sm text-rose-800 dark:text-rose-300">
+          {order.refundedAmount && order.refundedAmount > 0
+            ? `Refund Processed: ${formatPKR(order.refundedAmount)}${
+                order.cancellationCharge ? ` • Cancellation Charge: ${formatPKR(order.cancellationCharge)}` : ''
+              }`
+            : 'No payment is due for this cancelled order.'}
+        </p>
+      </div>
+    );
+  }
+
   if (order.paymentStatus === 'PAID' && remainingDue <= 0) {
     return (
       <div className="rounded-2xl border-2 border-emerald-500/40 bg-emerald-50 p-6 text-center shadow-sm">
